@@ -1,0 +1,38 @@
+{
+  "ver": "2.3.7",
+  "uuid": "17f87cb1-df7b-41c8-b956-f21f5dc07807",
+  "importer": "texture",
+  "type": "sprite",
+  "wrapMode": "clamp",
+  "filterMode": "bilinear",
+  "premultiplyAlpha": false,
+  "genMipmaps": false,
+  "packable": true,
+  "width": 64,
+  "height": 64,
+  "platformSettings": {},
+  "subMetas": {
+    "RoomCardIcon@2x": {
+      "ver": "1.0.6",
+      "uuid": "62f10617-5f77-4bfd-92f0-09f595611181",
+      "importer": "sprite-frame",
+      "rawTextureUuid": "17f87cb1-df7b-41c8-b956-f21f5dc07807",
+      "trimType": "auto",
+      "trimThreshold": 1,
+      "rotated": false,
+      "offsetX": -6,
+      "offsetY": 1,
+      "trimX": 3,
+      "trimY": 3,
+      "width": 46,
+      "height": 56,
+      "rawWidth": 64,
+      "rawHeight": 64,
+      "borderTop": 0,
+      "borderBottom": 0,
+      "borderLeft": 0,
+      "borderRight": 0,
+      "subMetas": {}
+    }
+  }
+}
