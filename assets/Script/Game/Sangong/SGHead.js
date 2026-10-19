@@ -658,10 +658,18 @@ cc.Class({
 					//   2) 仍先调用 getChatEmotionNode, 但同步挂 300ms 兜底定时器:
 					//      若到时 spriteFrame 仍空 → 降级加载 Chat/Emotion/${idx}/${idx}_se 静态缩略图(和SGChat面板同路径)
 					//   3) 最后再 2.5s 强制气泡消失 (防 json 缺失时的 action 也没跑)
-					let idxRaw = (data != null && data.msg != null) ? data.msg : null;
+					console.log('[SGHead.gameChat] emotion data=' + JSON.stringify(data));
+					/* 表情编号字段兼容: 服务端字段名可能不是 msg */
+					let idxRaw = null;
+					if (data != null) {
+						let keys = ['msg', 'emotion', 'emotionID', 'emotionId', 'index', 'idx', 'id', 'content', 'emoji'];
+						for (let k of keys) {
+							if (data[k] != null && data[k] !== '') { idxRaw = data[k]; break; }
+						}
+					}
 					let idxN = parseInt(idxRaw, 10);
 					if (isNaN(idxN) || idxN < 0 || idxN > 23) {
-						console.warn('[SGHead.gameChat] invalid emotion index:', idxRaw);
+						console.warn('[SGHead.gameChat] invalid emotion index: raw=' + JSON.stringify(idxRaw) + ' data=' + JSON.stringify(data));
 						return;
 					}
 					if (label) { label.active = false; }

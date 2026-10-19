@@ -185,11 +185,10 @@ cc.Class({
 				//    - 409 总结算后房间仍在 (服务端不解散房间), 必须显式 leave, 否则 HallDialog 重进房间/公会时仍被视为"在房内"
 				//    - 公会房主已解散 (UNION_OWNER_DISMISS) 的情况, 继续发 leave 通常无害, 服务端对"不在房间"的 leave 会 ack, 这里统一走一次保证本地状态干净
 				try {
-					let alreadyLeft = false;
-					try { alreadyLeft = !(Global.UserModel && typeof Global.UserModel.isInRoom === 'function' && Global.UserModel.isInRoom()); } catch(e){}
-					if (!alreadyLeft) {
-						Global.NetworkManager.notify(RoomMessageRouter, RoomProto.userLeaveRoomNotify());
-					}
+					// 始终发送 leave, 不再用本地 isInRoom() 判断: 原写法在 UserModel 缺失 / isInRoom 不是函数 / 本地 roomID 已被清零时,
+					// 都会被误判为"已离开"而跳过, 但服务端房间仍在 (总结算后不解散). leave 对"不在房间"是幂等的, 多发无害.
+					try { console.log('[SGResult.back] send leave, local roomID=' + (Global.UserModel ? Global.UserModel.roomID : 'n/a')); } catch(_e) {}
+					Global.NetworkManager.notify(RoomMessageRouter, RoomProto.userLeaveRoomNotify());
 				} catch (e) {
 					console.warn('[SGResult.back] userLeaveRoomNotify err:', e && e.message ? e.message : e);
 				}
@@ -206,8 +205,17 @@ cc.Class({
 				//    - SGModel.onDestroy() 会在 SGMainDialog.onDestroy() 里被再次调用 (幂等), 这里调用只为 SGModel._listeners / GameMessagePush 监听器提前释放, 必须放在 enterHall 之后.
 				let ok = false;
 				try {
+					console.log('[SGResult.back] typeof enterHall = ' + typeof (this.dialogParameters && this.dialogParameters.enterHall));
 					if (this.dialogParameters && typeof this.dialogParameters.enterHall === 'function') {
-						this.dialogParameters.enterHall();
+						// 与"正常退出"一致: 发 leave 后等服务端 USER_LEAVE_ROOM_PUSH, 由 SGMainDialog 的推送处理调用 enterHall.
+						// 原来是发完 leave 立刻同步 enterHall, 服务端尚未处理完离房, 大厅加载时可能被旧房间拉回.
+						// 超时兜底 1.5s: 推送没来 (如服务端只回 RESPONSE) 也会主动 enterHall; enterHall 自带幂等守卫, 重复调用无害.
+						var _enterHall = this.dialogParameters.enterHall;
+						try { Global.DialogManager.addLoadingCircle(); } catch(_e) {}
+						setTimeout(function () {
+							console.log('[SGResult.back] wait timeout -> enterHall');
+							try { _enterHall(); } catch (e) { console.warn('[SGResult.back] deferred enterHall err:', e && e.message ? e.message : e); }
+						}, 1500);
 						ok = true;
 					}
 				} catch (e) {
@@ -257,10 +265,8 @@ cc.Class({
 					}
 				}
 
-				// 5. 最后清理 SGModel (必须放在 enterHall 之后, 避免 isUnionCreate 误判)
-				try {
-					if (SGModel && typeof SGModel.onDestroy === 'function') { SGModel.onDestroy(); }
-				} catch(e) {}
+				// 5. 不在这里提前 SGModel.onDestroy(): SGMainDialog.onDestroy() 本来就会调用 (幂等).
+				//    enterHall 内部若有异步步骤 (等 leave 响应 / createDialog 回调), 同步 destroy 会清掉它依赖的状态和监听, 导致走不到大厅.
 			} catch (outerErr) {
 				console.warn('[SGResult.back] outer err:', outerErr && outerErr.message ? outerErr.message : outerErr);
 				// 最差保底: 不管报错直接开 HallDialog, 保证玩家一定能看到大厅

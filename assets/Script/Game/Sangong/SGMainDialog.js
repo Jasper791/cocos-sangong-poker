@@ -56,6 +56,20 @@ cc.Class({
 		this.roomIdLabel.string = '房号：'+SGModel.getRoomID();
 		this.bureauLabel.string = '局数：'+SGModel.getCurBureau()+'/'+SGModel.getMaxBureau();
 
+		/* 说明: 下面 UI 区段任一 cc.find 返回 null 都会抛 TypeError, 旧代码会连带跳过末尾的头像/昵称刷新、聊天/回看按钮显隐.
+		 * 现在每段独立 try/catch + 空节点防御, 互不影响. */
+		try { this._initRoomUI(); } catch (e) { console.error('[SGMainDialog.gameInit] _initRoomUI err', e); }
+		try { this._refreshHeads(); } catch (e) { console.error('[SGMainDialog.gameInit] _refreshHeads err', e); }
+	},
+
+	/* 安全设置节点显隐: 节点不存在时静默跳过 */
+	_setNodeActive: function (path, active) {
+		let n = cc.find(path, this.node);
+		if (n) { n.active = !!active; }
+		return n;
+	},
+
+	_initRoomUI () {
 		let user = SGModel.getUserByChairID(SGModel.getMyChairID());
 		if (user) {
 			if (SGModel.getGameStatus() == SGProto.gameStatus.NONE && !(user.userStatus&RoomProto.userStatusEnum.READY) && SGModel.getMyChairID() < SGModel.getChairCount()) {
@@ -65,7 +79,7 @@ cc.Class({
 				this.readyButton.active = false;
 			}
 			this.showCardsButton.active = false;
-			cc.find('cuopai', this.node).active = false;
+			this._setNodeActive('cuopai', false);
 			if (SGModel.getGameStatus() == SGProto.gameStatus.SHOW_CARDS) {
 				let cards = SGModel.getHandCardsByChairID(SGModel.getMyChairID());
 				if (!SGModel.getShowCards(SGModel.getMyChairID()) && SGModel.getIsPlayingByChairID(SGModel.getMyChairID())) {
@@ -80,14 +94,16 @@ cc.Class({
 		this.updateTrustButton();
 		this.updatePangguan();
 		this._updateEntryButtons();
-		cc.find('Voice', this.node).active = SGModel.getGameRule().yuyin;
+		this._setNodeActive('Voice', SGModel.getGameRule().yuyin);
 		/* 聊天/回放按钮按房规显隐 (isChat/isReview 为 false 才隐藏, 缺省显示以兼容老房间) */
 		let sgRule = SGModel.getGameRule() || {};
 		let chatNode = cc.find('ChatNode', this.node);
 		if (chatNode) { chatNode.active = (sgRule.isChat !== false); }
-		let huikanBtn = cc.find('Setting/Layout/HuikanButton', this.node);
-		if (huikanBtn) { huikanBtn.active = (sgRule.isReview !== false); }
+		// let huikanBtn = cc.find('Setting/Layout/HuikanButton', this.node);
+		// if (huikanBtn) { huikanBtn.active = (sgRule.isReview !== false); }
+	},
 
+	_refreshHeads () {
 		// 修复: 创建房间成为房主后, 首帧看不到房主头像/座位.
 		if (Array.isArray(this.headNodeArray)) {
 			for (let i = 0; i < this.headNodeArray.length; ++i) {
@@ -99,7 +115,28 @@ cc.Class({
 						console.error('[SGMainDialog.gameInit] refresh head err index='+i, e);
 					}
 				}
+				this._fitNameLabels(headNode);
 			}
+		}
+	},
+
+	/**
+	 * 昵称显示兜底: 若昵称 Label 的 Overflow 为 CLAMP(超出直接截断), 改为 SHRINK(自动缩字号完整显示).
+	 * 仅按节点名(name/nick)匹配昵称 Label, 命中会打日志, 便于确认; 真正的根因通常在 SGHead 预制体 Label 设置.
+	 */
+	_fitNameLabels: function (headNode) {
+		try {
+			let labels = headNode.getComponentsInChildren(cc.Label);
+			for (let label of labels) {
+				if (!/name|nick/i.test(label.node.name)) { continue; }
+				if (label.overflow === cc.Label.Overflow.CLAMP) {
+					label.overflow = cc.Label.Overflow.SHRINK;
+					label.enableWrapText = false;
+					console.log('[SGMainDialog._fitNameLabels] CLAMP->SHRINK:', label.node.name);
+				}
+			}
+		} catch (e) {
+			console.warn('[SGMainDialog._fitNameLabels] err', e);
 		}
 	},
 
@@ -256,11 +293,11 @@ cc.Class({
 				if (msg.data.gameStatus == SGProto.gameStatus.SHOW_CARDS) {
 					this.showCardsButton.active = SGModel.getIsPlayingByChairID(SGModel.getMyChairID());
 					/* 搓牌仅全暗玩法有意义: 明牌玩法(明2暗1/明1暗2)他人牌已可见, 禁用 */
-					cc.find('cuopai', this.node).active = SGModel.getIsPlayingByChairID(SGModel.getMyChairID()) && SGModel.getGameRule().cuopai && SGModel.isQuanAnPlay();
+					this._setNodeActive('cuopai', SGModel.getIsPlayingByChairID(SGModel.getMyChairID()) && SGModel.getGameRule().cuopai && SGModel.isQuanAnPlay());
 				}
 				else {
 					this.showCardsButton.active = false;
-					cc.find('cuopai', this.node).active = false;
+					this._setNodeActive('cuopai', false);
 				}
 				this.updatePangguan();
 				this.updateTrustButton();
@@ -276,11 +313,11 @@ cc.Class({
 					if (msg.data.cuopai) {
 						/* 搓牌后: 保留"亮牌"按钮供玩家正式亮牌, 搓牌按钮隐藏(已搓过) */
 						this.showCardsButton.active = true;
-						cc.find('cuopai', this.node).active = false;
+						this._setNodeActive('cuopai', false);
 					}
 					else {
 						this.showCardsButton.active = false;
-						cc.find('cuopai', this.node).active = false;
+						this._setNodeActive('cuopai', false);
 					}
 				}
 			}
@@ -324,29 +361,45 @@ cc.Class({
 				}
 			}
 			else if(msg.type === SGProto.GAME_RESULT_PUSH) {
-				for (let node of cc.find('CuopaiNode', this.node).children) {
-					node.destroy();
+				let cuopaiRoot = cc.find('CuopaiNode', this.node);
+				if (cuopaiRoot) {
+					for (let node of cuopaiRoot.children) {
+						node.destroy();
+					}
 				}
 			}
 		}
 		else if(router === 'ReConnectSuccess' || (router == 'GAME_EVENT' && msg == cc.game.EVENT_SHOW)) {
-			console.log('断线重连=====================');
-			if(Global.UserModel.isInRoom()) {
-				Global.API.hall.joinRoomRequest(SGModel.getRoomID(), function() {
-					SGModel.setGameInited(false);
-					roomAPI.roomMessageNotify(RoomProto.getUserReconnectNotifyData());
-					roomAPI.roomMessageNotify(RoomProto.getRoomSceneInfoNotify());
-				}, function () {
-					// Global.DialogManager.destroyDialog('Game/Sangong/SGMainDialog');
-					this.enterHall();
-				}.bind(this));
-			} else {
-				// Global.DialogManager.destroyDialog('Game/Sangong/SGMainDialog');
-				this.enterHall();
-			}
+			this._doReconnect();
 		} 
 		else if(router == 'UpdateGameBg') {
 			this.updateBgSprite();
+		}
+	},
+
+	/* 断线重连 / 手动刷新共用. 不受 gameInited 限制(刷新本来就是用来恢复未初始化状态的) */
+	_doReconnect: function () {
+		console.log('断线重连=====================');
+		if(Global.UserModel.isInRoom()) {
+			Global.API.hall.joinRoomRequest(SGModel.getRoomID(), () => {
+				SGModel.setGameInited(false);
+				roomAPI.roomMessageNotify(RoomProto.getUserReconnectNotifyData());
+				roomAPI.roomMessageNotify(RoomProto.getRoomSceneInfoNotify());
+				/* 看门狗: 4 秒内场景信息没回来(gameInited 仍为 false)就补发一次, 避免界面永久卡在未初始化 */
+				this.unschedule(this._reconnectWatchdog);
+				this.scheduleOnce(this._reconnectWatchdog, 4);
+			}, () => {
+				this.enterHall();
+			});
+		} else {
+			this.enterHall();
+		}
+	},
+
+	_reconnectWatchdog: function () {
+		if (!SGModel.getGameInited()) {
+			console.warn('[SGMainDialog] scene info not received in 4s, resend');
+			roomAPI.roomMessageNotify(RoomProto.getRoomSceneInfoNotify());
 		}
 	},
 
@@ -389,7 +442,9 @@ cc.Class({
 	 */
 	getHeadNodeByChairID: function (chairID) {
 		for (let node of this.headNodeArray) {
-			if (node.getComponent('SGHead').getChairID() == chairID) {
+			if (!node || !node.isValid) { continue; }
+			let head = node.getComponent('SGHead');
+			if (head && head.getChairID() == chairID) {
 				return node;
 			}
 		}
@@ -412,9 +467,9 @@ cc.Class({
 	/* 入场按钮(copy/invite/backhall)统一显隐: 未开局且无人准备时显示, 任何人点准备后即隐藏 */
 	_updateEntryButtons: function () {
 		let show = (SGModel.getCurBureau() == 0) && !SGModel.hasAnyUserReady();
-		cc.find('copy', this.node).active = show;
-		cc.find('invite', this.node).active = show;
-		cc.find('backhall', this.node).active = show;
+		this._setNodeActive('copy', show);
+		this._setNodeActive('invite', show);
+		this._setNodeActive('backhall', show);
 	},
 
 	userReadyPush: function (chairID) {
@@ -451,7 +506,7 @@ cc.Class({
 			node.parent = cc.find('CuopaiNode', this.node);
 			node.y = 20;
 			node.getComponent('CuopaiNode').init(params.card, params.cb);
-			cc.find('cuopai', this.node).active = false;
+			this._setNodeActive('cuopai', false);
 		}
 		this.showCardsButton.active = false;
 	},
@@ -558,21 +613,22 @@ cc.Class({
                 console.warn('[SGMainDialog.enterHall] clear UserModel.roomID err:', e && e.message ? e.message : e);
             }
 
-            try { Global.DialogManager.destroyDialog('Game/Sangong/SGMainDialog'); } catch(e) {}
+            try { console.log('[SGMainDialog.enterHall] destroy SGMainDialog'); Global.DialogManager.destroyDialog('Game/Sangong/SGMainDialog'); } catch(e) { console.warn('[SGMainDialog.enterHall] destroy SGMainDialog err:', e && e.message ? e.message : e); }
 		if (isUnionCreate) {
 			var unionID = null;
 			try { unionID = roomCreatorInfo && roomCreatorInfo.unionID; } catch(e) {}
 			Global.DialogManager.createDialog("UI/Union/UnionMain/UnionMainDialog", {unionID: unionID});
 		}
 		else {
-			Global.DialogManager.createDialog('UI/Hall/HallDialog', null, function () {
+			console.log('[SGMainDialog.enterHall] createDialog HallDialog'); Global.DialogManager.createDialog('UI/Hall/HallDialog', null, function () {
+				console.log('[SGMainDialog.enterHall] HallDialog created');
 				Global.DialogManager.removeLoadingCircle();
 			});
 		}
 	},
 
 	onSwitchClick: function () {
-		if(!SGModel.getGameInited()) { return; }
+		/* 展开/收起只是 UI 开关, 不依赖 gameInited(否则刷新/重连期间按钮会整体失灵) */
         Global.AudioManager.playCommonSoundClickButton();
 
 		// ========== 防御: Setting 树内任一 find 缺节点都 return, 避免 TypeError 让展开/收起功能永久卡住 ==========
@@ -595,7 +651,9 @@ cc.Class({
 		let layout = cc.find('Setting/Layout', this.node);
 		let url = 'Game/Glob/button1';
 		let btnBgNode = cc.find('Setting/Button/Background', this.node);
-		let newActive = !(bg && bg.active); /* 目标: true=展开 false=收起 */
+		/* 当前状态: 优先 bg, 缺 bg 时看 layout (旧代码 bg 为 null 时恒为"展开", 永远收不起来) */
+		let curActive = bg ? bg.active : (layout ? layout.active : false);
+		let newActive = !curActive; /* 目标: true=展开 false=收起 */
 		// 旧代码只切换 Setting/bg.active: 但若 Layout 不是 bg 的子节点(常见 prefab 结构), Layout 里的按钮(刷新/回看/设置/托管/解散)不会显隐, 展开看起来"没生效"
 		// 修复: bg 和 Layout 同步 active 状态, 且任一节点为 null 都不报错
 		try {
@@ -617,15 +675,15 @@ cc.Class({
 				if (s) { try { Global.CCHelper.updateSpriteFrame(url, s); } catch(_) {} }
 			}
 			// 展开时按房规同步刷新: 回看按钮 / 托管按钮 / 聊天按钮 的显隐, 避免 prefab 里手动开关与房规不符
-			try {
-				let sgRule = SGModel.getGameRule() || {};
-				let hk = cc.find('Setting/Layout/HuikanButton', this.node);
-				if (hk) { hk.active = (sgRule.isReview !== false); }
-				let tuoguanBtn = cc.find('Setting/Layout/TuoButton', this.node);
-				if (tuoguanBtn) { tuoguanBtn.active = !!sgRule.canTrust; }
-			} catch(e) {
-				console.warn('[SGMainDialog.onSwitchClick] refresh by rule err:', e && e.message ? e.message : e);
-			}
+			// try {
+			// 	let sgRule = SGModel.getGameRule() || {};
+			// 	let hk = cc.find('Setting/Layout/HuikanButton', this.node);
+			// 	if (hk) { hk.active = (sgRule.isReview !== false); }
+			// 	/* 托管按钮走统一逻辑(含房规/状态判断), 不再直接按 canTrust 强行显示 */
+			// 	this.updateTrustButton();
+			// } catch(e) {
+			// 	console.warn('[SGMainDialog.onSwitchClick] refresh by rule err:', e && e.message ? e.message : e);
+			// }
 		}
 	},
 
@@ -746,25 +804,35 @@ cc.Class({
 					console.log(urls, 'load error');
 					return;
 				}
+				/* 界面已销毁(回大厅/刷新)时不再挂节点, 避免异常和残留 */
+				if (!cc.isValid(this.node)) { node.destroy(); return; }
 				let clip = cc.AnimationClip.createWithSpriteFrames(frames, frames.length);
 				clip.name = 'emotion';
 				clip.speed = 0.5;
 				animation.addClip(clip);
-				animation.play('emotion');
 				node.parent = this.node;
+				animation.play('emotion');
+				/* 实际播放时长 = duration / speed; 旧代码 duration+1 恰好等于播放时长, 末尾帧会被截掉 */
 				node.runAction(cc.sequence(
-					cc.delayTime(clip.duration+1),
+					cc.delayTime(clip.duration / clip.speed + 0.5),
 					cc.removeSelf()
 				));
 			});
 		}
 		else {
+			/* 头像节点找不到(观战/座位未渲染/已销毁)时直接放弃, 旧代码这里会 TypeError */
+			let fromHead = this.getHeadNodeByChairID(fromChairID);
+			let toHead = this.getHeadNodeByChairID(toChairID);
+			if (!fromHead || !toHead || !this.chatAnim) {
+				console.warn('[SGMainDialog.onChat] head not found, from=' + fromChairID + ' to=' + toChairID);
+				return;
+			}
 			let node = cc.instantiate(this.chatAnim);
 			node.parent = this.node;
 			let logic = node.getComponent('ChatAnimal');
 			logic.playAnimal(msg);
-			let startPos = this.getHeadNodeByChairID(fromChairID).getPosition();
-			let endPos = this.getHeadNodeByChairID(toChairID).getPosition();
+			let startPos = fromHead.getPosition();
+			let endPos = toHead.getPosition();
 			node.setPosition(startPos);
 			node.runAction(cc.moveTo(0.5, endPos));
 		}
@@ -777,7 +845,7 @@ cc.Class({
 	},
 
 	onRefrush: function (event) {
-		if(!SGModel.getGameInited()) { return; }
+		/* 注意: 这里不能再用 gameInited 拦截. 刷新就是为了恢复"未初始化/显示异常"状态, 此时 gameInited 往往为 false. */
 		if (event && event.target) {
 			if (event.target.lastClick && Date.now()-event.target.lastClick < 10*1000) {
 				Global.DialogManager.addTipDialog('请勿频繁操作');
@@ -797,7 +865,7 @@ cc.Class({
 			console.warn('[SGMainDialog.onRefrush] log err:', e && e.message ? e.message : e);
 		}
 		try {
-			this.messageCallbackHandler('ReConnectSuccess');
+			this._doReconnect();
 		} catch(e) {
 			console.warn('[SGMainDialog.onRefrush] refresh failed:', e && e.message ? e.message : e);
 			// 刷新失败兜底: 直接通知 GET_ROOM_SCENE_INFO_PUSH 重画 UI
