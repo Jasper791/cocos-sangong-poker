@@ -323,7 +323,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "9cb8e621-696f-4098-bffc-4eff01c6ba89"
+      "__uuid__": "b1eabca3-409b-4bb8-8d82-af7c62297087"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -449,7 +449,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 600,
+      "width": 300,
       "height": 300
     },
     "_anchorPoint": {
@@ -502,7 +502,7 @@
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
-      "__uuid__": "78bdcff9-cd77-4e93-b3ab-4f8728330ba1"
+      "__uuid__": "d0e6bf81-c1ba-4a6e-b3f2-46c262bceb35"
     },
     "_type": 0,
     "_sizeMode": 0,
@@ -813,7 +813,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 540,
-      "height": 40
+      "height": 50.4
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -857,7 +857,11 @@
       "__id__": 15
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_string": "官方网址已经复制，欢迎推荐给您的好友",
@@ -886,7 +890,11 @@
       "__id__": 14
     },
     "_enabled": true,
-    "_materials": [],
+    "_materials": [
+      {
+        "__uuid__": "eca5d2f2-8ef6-41c2-bbe6-f9c79d09c432"
+      }
+    ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
     "_spriteFrame": {
@@ -1531,7 +1539,7 @@
   {
     "__type__": "cc.Node",
     "_name": "img_common_d_3",
-    "_objFlags": 0,
+    "_objFlags": 512,
     "_parent": {
       "__id__": 25
     },
@@ -2763,7 +2771,7 @@
     "zoomScale": 1.2,
     "clickEvents": [],
     "_N$interactable": true,
-    "_N$enableAutoGrayEffect": false,
+    "_N$enableAutoGrayEffect": true,
     "_N$transition": 0,
     "transition": 0,
     "_N$normalColor": {
