@@ -598,3 +598,22 @@ api.getNetworkDelay = function (cbSuccess) {
         Global.Utils.invokeCallback(cbSuccess, {code: 0, msg: {delayTime: 1000}});
     });
 };
+
+// ----------------房卡兑换--------------------
+// 获取兑换配置
+api.getExchangeConfig = function (cbRouter) {
+    let router = 'hall.exchangeHandler.getTokenConfig';
+    Global.NetworkManager.send(router, {}, cbRouter || 'GetExchangeConfigResponse');
+};
+
+// 获取兑换记录
+api.getDepositListRequest = function (address, page, size, pageSize, cbRouter) {
+    let router = 'hall.exchangeHandler.getDepositList';
+    let requestData = {
+        address: address,
+        page: page,
+        size: size,
+        pageSize: pageSize
+    };
+    Global.NetworkManager.send(router, requestData, cbRouter);
+};
