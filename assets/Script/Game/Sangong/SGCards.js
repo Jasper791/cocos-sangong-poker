@@ -52,11 +52,24 @@ cc.Class({
 		}
 	},
 
+	/* 清空本座位的手牌与牌型显示 (一局结束/下一局发牌/重连回到准备阶段时调用) */
+	clearCards: function () {
+		if (this.cardsNode) {
+			for (let node of this.cardsNodeArray) { node.stopAllActions(); }
+			this.cardsNode.active = false;
+		}
+		if (this.cardTypeNode) {
+			this.cardTypeNode.stopAllActions();
+			this.cardTypeNode.active = false;
+		}
+	},
+
 	gameInit () {
 		if (typeof(this.index) != 'number') { return; }
+		this.clearCards();
+		/* 未开局(上一局已结束/等待准备)时不再重绘上一局残留的手牌 */
+		if (SGModel.getGameStatus() == SGProto.gameStatus.NONE) { return; }
 		let cards = SGModel.getHandCardsByChairID(this.getChairID());
-		this.cardsNode.active = false;
-		this.cardTypeNode.active = false;
 		if (cards) {
 			for (let i = 0; i < this.cardsNodeArray.length; ++i) {
 				this.cardsNodeArray[i].setPosition(this.cardsNodePosArray[i]);
@@ -100,8 +113,7 @@ cc.Class({
 			}
 			else if(msg.type === RoomProto.USER_READY_PUSH) {
 				if (this.node.active && msg.data.chairID == SGModel.getMyChairID()) {
-					this.cardsNode.active = false;
-					this.cardTypeNode.active = false;
+					this.clearCards();
 				}
 			}
 		}
@@ -122,9 +134,10 @@ cc.Class({
 				this.sendCards(true);
 			}
 			else if(msg.type === SGProto.GAME_STATUS_PUSH) {
-				if (msg.data.gameStatus == SGProto.gameStatus.SEND_CARDS) {
-					this.cardsNode.active = false;
-					this.cardTypeNode.active = false;
+				if (msg.data.gameStatus == SGProto.gameStatus.SEND_CARDS ||
+					msg.data.gameStatus == SGProto.gameStatus.NONE) {
+					/* 发牌前 / 一局结束回到未开局: 清空上一局的牌和牌型 */
+					this.clearCards();
 				}
 			}
 		} 

@@ -13,13 +13,17 @@ let constant = function () {
     this.SERVER_MAINTENANCE = 10;                   // 服务器维护
     this.NOT_ENOUGH_GOLD = 11;                      // 钻石不足
     this.USER_DATA_LOCKED = 12;                     // 用户数据被锁定
-    this.NOT_ENOUGH_SCORE = 13;                     // 积分不足
+    this.NOT_ENOUGH_SCORE = 13;
+
+    // 房间相关
+    this.BYSTANDERS_DISABLED_JOIN = 311;
+    this.ROOM_END = 314 // 新增错误码  314 ， 表示 该房间已结束(所有局数已打完)，无法加入 
 
     // 帐号相关
     this.ACCOUNT_OR_PASSWORD_ERROR = 101;           // 账号或密码错误
     this.GET_HALL_SERVERS_FAIL = 102;               // 获取大厅服务器失败
     this.ACCOUNT_EXIST = 103;                       // 账号已存在
-    this.ACCOUNT_NOT_EXIST =  104;                  // 帐号不存在
+    this.ACCOUNT_NOT_EXIST = 104;                  // 帐号不存在
     this.NOT_FIND_BIND_PHONE = 105;                 // 该手机号未绑定
     this.PHONE_ALREADY_BIND = 106;                  // 该手机号已被绑定，无法重复绑定
     this.NOT_FIND_USER = 107;                       // 用户不存在
@@ -48,7 +52,8 @@ let constant = function () {
     this.ROOM_PLAYER_COUNT_FULL = 307;              // 房间玩家已满
     this.ROOM_NOT_EXIST = 308;                      // 房间不存在
     this.CAN_NOT_ENTER_NOT_LOCATION = 309;          // 无法进入房间，获取定位信息失败
-    this.CAN_NOT_ENTER_TOO_NEAR = 310;              // 无法进入房间，与房间中的其他玩家太近
+    this.CAN_NOT_ENTER_TOO_NEAR = 310;
+    this.INSUFFICIENT_ROOM_BALANCE = 1005;              // 无法进入房间，与房间中的其他玩家太近
 
     // 钱包签名登录相关
     this.WALLET_CHALLENGE_EXPIRED = 40101;          // 钱包签名挑战过期或不存在
@@ -108,6 +113,11 @@ let constant = function () {
 
     this[this.WALLET_CHALLENGE_EXPIRED] = '钱包签名挑战已过期或不存在，请重新发起';
     this[this.WALLET_SIGNATURE_MISMATCH] = '钱包签名校验失败，请重新签名';
+
+    this[this.BYSTANDERS_DISABLED_JOIN] = '不允许旁观或中途进入，请稍后再试'
+    this[this.ROOM_END] = '房间已结束'
+    this[this.INSUFFICIENT_ROOM_BALANCE] = '房卡余额不足'
+
 
     this[500] = '请求超时';
 
