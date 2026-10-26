@@ -150,8 +150,15 @@ cc.Class({
 
 	onEmotionClick: function (param) {
         Global.AudioManager.playCommonSoundClickButton();
-		if (this.getCanSendChat()) {
-			Global.NetworkManager.notify(GameMessageRouter, SGProto.gameChatNotify(1, parseInt(param), null));
+		var emoIdx = parseInt(param);
+		// 修复: getCanSendChat() 有副作用(会更新 chatRecord), 一次点击只能调用一次并复用结果,
+		// 否则第二次调用会因为"距刚才设置的 chatRecord 只过了 0ms"而被误判为冷却中。
+		var canSend = this.getCanSendChat();
+		console.log('[SZChat] onEmotionClick 触发, param=' + param + ' → emoIdx=' + emoIdx + ' canSend=' + canSend);
+		if (canSend) {
+			var notify = SZProto.gameChatNotify(1, emoIdx, null);
+			console.log('[SZChat][CHAT-SEND] 发送表情聊天 Notify type=' + notify.type + ' data=' + JSON.stringify(notify.data));
+			Global.NetworkManager.notify(GameMessageRouter, notify);
 		}
 		else {
 			Global.DialogManager.addTipDialog(`聊天太频繁，请${Global.Constant.chatCool}秒后再发！`);
