@@ -33,9 +33,9 @@ cc.Class({
 		Global.CCHelper.updateAvatarFrame(this.dialogParameters.avatar, cc.find('head', this.node).getComponent(cc.Sprite));
 		cc.find('name', this.node).getComponent(cc.Label).string = '昵称:'+this.dialogParameters.name;
 		cc.find('id', this.node).getComponent(cc.Label).string = 'ID:'+this.dialogParameters.id;
-		cc.find('ip', this.node).getComponent(cc.Label).string = 'IP:'+(this.dialogParameters.ip? this.dialogParameters.ip:'未知');
+		//cc.find('ip', this.node).getComponent(cc.Label).string = 'IP:'+(this.dialogParameters.ip? this.dialogParameters.ip:'未知');
 		cc.find('adr', this.node).getComponent(cc.Label).string = this.dialogParameters.location || '未知';
-		cc.find('goldbg/gold', this.node).getComponent(cc.Label).string = Math.floor(this.dialogParameters.gold);
+		//cc.find('goldbg/gold', this.node).getComponent(cc.Label).string = Math.floor(this.dialogParameters.gold);
 	},
 
 	onBtnClick: function (param) {
