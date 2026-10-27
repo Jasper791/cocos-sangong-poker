@@ -2631,7 +2631,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
+        -24.442,
         -256,
         0,
         0,
@@ -2743,7 +2743,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -300,
+        -86.389,
         -319,
         0,
         0,
@@ -2902,7 +2902,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "33AKU1lq9Gu6dblGOMSiR3",
+    "fileId": "6cNJ4t5q1NRaO99JpnEEMt",
     "sync": false
   },
   {
@@ -2997,7 +2997,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "bcET9l97VHbJbLmavzRi06",
+    "fileId": "a8GNNOh0tLrKBxmq/R9Xg7",
     "sync": false
   },
   {
@@ -3202,7 +3202,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "a5QUsAjYhCxKDK4/DRD58g",
+    "fileId": "c9eOjlHAVFOK7AqK04ojHN",
     "sync": false
   },
   {
@@ -3297,7 +3297,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "857q3cj8ZHjr2UEZc7Mj8r",
+    "fileId": "e35GcGmupMWbBDpQTNpQKp",
     "sync": false
   },
   {
@@ -3343,7 +3343,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
+        196.291,
         -319,
         0,
         0,
@@ -3502,7 +3502,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "53BI6/UkpBB7Q3hQnuPmtA",
+    "fileId": "92/KZGmMFDsL2CtnzfmWms",
     "sync": false
   },
   {
@@ -3597,7 +3597,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "b08V0CzZ1GsJm2kCtGI+Dw",
+    "fileId": "89uxVco3ZCM6DJwm9FVWE0",
     "sync": false
   },
   {

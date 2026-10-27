@@ -322,6 +322,7 @@ cc.Class({
 				}
 			}
 			else if(msg.type === SGProto.GAME_END_PUSH) {
+				this._closeReview();
 				/* 服务端 409 推送的 result 为 EndPlayerSummary 数组(可能为空数组/null) */
 				if (msg.data.result && msg.data.result.length > 0) {
 					msg.data.enterHall = this.enterHall.bind(this);
@@ -339,6 +340,7 @@ cc.Class({
 				}
 			}
 			else if(msg.type === SGProto.GAME_REVIEW_PUSH) {
+				if (this._enterHallTriggered) { return; }
 				// ========== 修复: 回看数据防御 + 友好提示 ==========
 				// 旧代码: if (msg.data.list.length != 0) → msg.data 或 msg.data.list 为 undefined/null 时会 TypeError,
 				//   且空数据提示 "没有数据" 过于笼统, 改为和 GameRecordDetailDialog 回放一致的"暂无牌面回顾数据"
@@ -541,6 +543,15 @@ cc.Class({
         Global.MessageCallback.removeListener('UpdateGameBg', this);
 	},
 
+	/* 关闭牌面回顾弹窗 (返回大厅 / 结算前必须先关, 否则 SGReview 会残留在大厅上) */
+	_closeReview: function () {
+		try {
+			if (Global.DialogManager.isDialogExit('Game/Sangong/SGReview')) {
+				Global.DialogManager.destroyDialog('Game/Sangong/SGReview');
+			}
+		} catch (e) {}
+	},
+
 	enterHall: function () {
 		// ========== 幂等守卫: 任何来源 (返回大厅按钮 / USER_LEAVE_ROOM_PUSH / 失败兜底) 重入只走一次 ==========
 		// - 典型时序: SGResult.back 发 userLeaveRoomNotify → 自己主动 enterHall() → 服务端 USER_LEAVE_ROOM_PUSH 又触发一次 → 重复建 HallDialog
@@ -550,6 +561,7 @@ cc.Class({
 			return;
 		}
 		this._enterHallTriggered = true;
+		this._closeReview();
 		// 注意: 此处不能用 !SGModel.getGameInited() 做 return 守卫.
 		// - USER_LEAVE_ROOM_PUSH 到来时, SGModel 可能已经调用 onDestroy() 或被其他逻辑改了 gameInited
 		// - onExitClick 用户主动点返回大厅后, 也可能因顺序问题卡在 gameInited=false, 永远停留在 loading 圈
@@ -760,6 +772,7 @@ cc.Class({
 
 	onReview: function () {
 		if(!SGModel.getGameInited()) { return; }
+		if (this._enterHallTriggered) { return; }
 		Global.AudioManager.playCommonSoundClickButton();
 		Global.NetworkManager.notify(GameMessageRouter, SGProto.gameReviewNotify());
 	},

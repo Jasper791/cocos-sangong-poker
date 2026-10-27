@@ -9,154 +9,110 @@ var GameMessageRouter = 'game.gameHandler.gameMessageNotify';
 cc.Class({
 	extends: cc.Component,
 	properties: {
+		textPanle:cc.Node, // 
+		textContent:cc.Node 
 	},
 
 	onLoad: function () {
 		this.emotionLayout = cc.find('Panel/EmotionScrollView/view/content', this.node);
 		let emotionNode = cc.find('emotion', this.node);
-
-		// ========== 修复: 表情弹窗没有完整展示 (24个表情堆在同一个位置(0,0)只看到1个) ==========
-		// 根因: emotionLayout(content) 没挂 cc.Layout, 24 次 instantiate 后所有表情都默认落在 position(0,0), 互相覆盖
-		// 修复: 确保 content 挂 cc.Layout, type=GRID, 6列4行=24个, 自动 resize 高度 让 ScrollView 能滚动
-		if (this.emotionLayout) {
-			try {
-				let layout = this.emotionLayout.getComponent(cc.Layout);
-				if (!layout) {
-					layout = this.emotionLayout.addComponent(cc.Layout);
-				}
-				layout.type = cc.Layout.Type.GRID;
-				layout.resizeMode = cc.Layout.ResizeMode.CONTAINER;
-				// 6 列 4 行 = 24 个表情; cell size 默认 80x80; 从左到右从上到下
-				layout.startAxis = cc.Layout.AxisDirection.HORIZONTAL;
-				layout.cellSize = cc.size(80, 80);
-				layout.spacingX = 14;
-				layout.spacingY = 12;
-				layout.paddingLeft = 10;
-				layout.paddingRight = 10;
-				layout.paddingTop = 10;
-				layout.paddingBottom = 10;
-				// 父 ScrollView 通常固定宽度, content 只在纵方向 resize. 先设 ScrollView.view 的 width 为参考,
-				// 这里让 content width=父 view width, 让 GRID 按宽度自动换行到 6 列
-				try {
-					let view = cc.find('Panel/EmotionScrollView/view', this.node);
-					if (view) {
-						this.emotionLayout.width = view.width;
-						// 估算期望列数: 6 列, cell(80) + spacing(14) + padding(20) = 6*80+5*14+20=480+70+20=570
-						// 若 view 宽度和期望差异大, 则调整 cellSize 适配 (按宽度优先策略)
-						let expectPad = layout.paddingLeft + layout.paddingRight;
-						let cols = 6;
-						let availW = Math.max(200, view.width - expectPad);
-						let cellW = Math.floor((availW - layout.spacingX * (cols - 1)) / cols);
-						if (cellW > 20 && cellW !== layout.cellSize.width) {
-							layout.cellSize = cc.size(cellW, cellW); /* 正方形表情占位 */
-						}
-					}
-				} catch(e) {}
-				// 强制刷新一次 layout, 保证后续加入的表情节点立即按网格排列
-				layout.updateLayout();
-				this._emotionGridLayout = layout;
-			} catch(e) {
-				console.warn('[SGChat] layout setup err:', e && e.message ? e.message : e);
-			}
-		}
-
-		// MsgScrollView: 快捷语列表也要纵向排列, 同样补 Layout 防堆在一起
-		try {
-			let msgContent = cc.find('Panel/MsgScrollView/view/content', this.node);
-			if (msgContent) {
-				let ml = msgContent.getComponent(cc.Layout);
-				if (!ml) { ml = msgContent.addComponent(cc.Layout); }
-				ml.type = cc.Layout.Type.VERTICAL;
-				ml.resizeMode = cc.Layout.ResizeMode.CONTAINER;
-				ml.spacingY = 4;
-				ml.paddingTop = 8;
-				ml.paddingBottom = 8;
-				ml.paddingLeft = 8;
-				ml.paddingRight = 8;
-				ml.updateLayout();
-			}
-		} catch(e) {}
-
-		if (!emotionNode) {
-			// 模板节点缺失的兜底: 现场创建一个, 保证后续表情循环能正常工作
-			console.warn('[SGChat] emotion template missing, create fallback template');
-			emotionNode = new cc.Node('emotion');
-			emotionNode.addComponent(cc.Sprite);
-			emotionNode.setContentSize(80, 80);
-			emotionNode.parent = this.node;
-			emotionNode.active = false;
-		}
 		for (let i = 0; i <= 23; ++i) {
 			let node = cc.instantiate(emotionNode);
-			node.active = true;
-			try {
-				node.setContentSize(80, 80);
-			} catch(_) {}
-			// 每个表情热区加 BlockInputEvents, 避免点表情时滚动 ScrollView 误触吞掉点击
-			try {
-				if (!node.getComponent(cc.BlockInputEvents)) { node.addComponent(cc.BlockInputEvents); }
-			} catch(_) {}
-			// 表情静态缩略图加载 + 缺失兜底 (灰色格子 + "表情N" 文字)
-			let sprite = node.getComponent(cc.Sprite);
-			if (!sprite) { sprite = node.addComponent(cc.Sprite); }
-			Global.CCHelper.updateSpriteFrame(`Chat/Emotion/${i}/${i}_se`, sprite, (err) => {
-				try {
-					if (err || (!node.isValid ? false : (!sprite.spriteFrame))) {
-						// 静态缩略图缺失兜底: 画一个浅色占位 + label 显示表情编号, 让用户能知道对应位置仍可点击
-						try {
-							if (node.isValid) {
-								let place = node.getComponent(cc.Sprite);
-								if (place && !place.spriteFrame) {
-									// 用一张通用公共图优先兜底
-									Global.CCHelper.updateSpriteFrame('Game/Common/default_avatar', place, (e2) => {
-										if (e2 && node.isValid && !place.spriteFrame) {
-											// 没有公共图时给 node 一个纯色底: 用 Graphics 画灰底
-											try {
-												let gfx = node.getComponent(cc.Graphics) || node.addComponent(cc.Graphics);
-												gfx.clear();
-												gfx.fillColor = cc.color(230, 230, 230, 220);
-												gfx.rect(-40, -40, 80, 80);
-												gfx.fill();
-											} catch(_) {}
-										}
-									});
-								}
-								// 加文字 "E0"~"E23" 做标识
-								let tagNode = new cc.Node('_tag');
-								tagNode.parent = node;
-								let lb = tagNode.addComponent(cc.Label);
-								lb.string = 'E' + i;
-								lb.fontSize = 18;
-								lb.lineHeight = 20;
-								lb.fontFamily = 'Arial';
-								lb.overflow = cc.Label.Overflow.CLAMP;
-								if (typeof lb._isSystemFontUsed === 'boolean') { lb._isSystemFontUsed = true; }
-								if (lb.useSystemFont !== undefined) { lb.useSystemFont = true; }
-								lb.font = null;
-								lb.file = null;
-							}
-						} catch(_) {}
-					}
-				} catch(_) {}
-			});
+			Global.CCHelper.updateSpriteFrame(`Chat/Emotion/${i}/${i}_se`, node.getComponent(cc.Sprite)); 
 			node.on(cc.Node.EventType.TOUCH_END, this.onEmotionClick.bind(this, i), this);
 			node.parent = this.emotionLayout;
+			node.active = true;
 		}
-		// 循环加完后, 再刷新一次布局, 防止第一帧还没按网格排
-		if (this._emotionGridLayout) {
-			try { this._emotionGridLayout.updateLayout(); } catch(_) {}
+		// ========== 修复 "Uncaught TypeError: Cannot set properties of null (setting 'active')" ==========
+		//   报错出现在 onButtonClick 里 cc.find('Button', this.node).active = false 这一行:
+		//   bg / Panel 都能正常 cc.find 到 (说明它们仍是 this.node 的直接子节点), 唯独 Button 为 null。
+		//   cc.find(name, referenceNode) 在 name 里不带 '/' 时, 只会按"直接子节点"匹配, 不会往深层子
+		//   节点递归查找。也就是说场景里触发 onButtonClick 的那个 Button 节点, 目前已经不是 this.node
+		//   的直接子节点了 (被拖到别的父节点下面/改了层级), 用普通 cc.find('Button', this.node) 就再也
+		//   找不到, 但它身上的 Button 组件依然挂着 onButtonClick 事件, 点击照样能触发回调, 回调里一
+		//   访问 .active 就直接抛异常炸掉整个后续逻辑。
+		//   修复方案:
+		//     1) 用 _findDeep 做"找不到就递归遍历全部子孙节点再找一次"的兜底查找, 不再因为层级变动就找不到。
+		//     2) onLoad 时把 bg/Panel/Button/EditBox/EmotionScrollView/MsgScrollView 这几个关键节点
+		//        缓存到 this.xxxNode 上, 后面的方法都优先用缓存, 缓存缺失时才现查, 减少重复遍历开销。
+		//     3) 所有用到这些节点的地方都加空判断 + console.error 提示, 找不到就跳过而不是让页面直接崩溃。
+		try {
+			this.bgNode        = this._findDeep('bg');
+			this.panelNode      = this._findDeep('Panel');
+			this.btnNode        = this._findButtonNode();
+			this.editBoxNode    = this._findDeep('EditBox', this.panelNode) || cc.find('Panel/EditBox', this.node);
+			this.emoScrollNode  = this._findDeep('EmotionScrollView', this.panelNode) || cc.find('Panel/EmotionScrollView', this.node);
+			this.msgScrollNode  = this._findDeep('MsgScrollView', this.panelNode) || cc.find('Panel/MsgScrollView', this.node);
+
+			if (this.bgNode)    { this.bgNode.active    = false; }
+			if (this.panelNode) { this.panelNode.active = false; }
+			if (this.btnNode)   { this.btnNode.active   = true;  }  // 按钮留着, 用户点击按钮 onButtonClick 才会打开面板
+			else { console.error('[SZChat.onLoad] 找不到 Button 节点(直接子节点/子孙节点都没有), 聊天入口按钮可能不会正常显隐'); }
+			// ========== 修复: 面板打开时默认应该显示"常用语"选项卡, 而不是"表情" ==========
+			//   MsgScrollView = 常用语选项卡, EmotionScrollView = 表情选项卡.
+			if (this.editBoxNode) { this.editBoxNode.getComponent(cc.EditBox).string = ''; }
+			if (this.emoScrollNode) { this.emoScrollNode.active = false; }
+			if (this.msgScrollNode) { this.msgScrollNode.active = true;  }
+		} catch (e) {
+			console.error('[SZChat.onLoad] hide default panel err', e);
 		}
 	},
 
+	// ========== 修复配套: 聊天入口按钮节点在场景里实际叫 'MessageButton' (不是 'Button') ==========
+	//   之前按 cc.find('Button', this.node) 精确匹配名字, 场景里改名后直接找不到, 点击就崩溃。
+	//   这里优先按新名字 'MessageButton' 找, 找不到再兼容旧名字 'Button', 双重保险。
+	_findButtonNode: function () {
+		return this._findDeep('MessageButton') || this._findDeep('Button');
+	},
+
+	// ========== 通用工具: 递归查找子孙节点 ==========
+	//   cc.find(name, root) 在 name 不带 '/' 时只匹配 root 的"直接子节点", 层级一旦变动就找不到。
+	//   这里做一个兜底: 先按原来的直接子节点方式找, 找不到再 BFS 遍历所有子孙节点按 name 比对。
+	_findDeep: function (name, root) {
+		root = root || this.node;
+		if (!root) { return null; }
+		var direct = cc.find(name, root);
+		if (direct) { return direct; }
+		var queue = root.children ? root.children.slice() : [];
+		while (queue.length > 0) {
+			var n = queue.shift();
+			if (n.name === name) { return n; }
+			if (n.children && n.children.length > 0) {
+				queue = queue.concat(n.children);
+			}
+		}
+		return null;
+	},
+
+	// ========== 修复"第一次点击就提示聊天太频繁" ==========
+	//   getCanSendChat() 里 chatRecord==null 的分支必然返回 true, 理论上真正的"第一次点击"
+	//   不可能被冷却拦截。会出现这个现象, 基本可以断定是同一次点击触发了两次回调(最常见原因:
+	//   Editor 里按钮的 Click Event 列表重复绑定了同一个方法两遍) —— 第一次调用正常发送并
+	//   记录了 chatRecord, 几毫秒后的第二次调用马上就被冷却逻辑拦下, 弹出"聊天太频繁"。
+	//   这里加一道短时间窗口内的防重复触发保险: 不管底层是不是真的双重绑定, 都先把"同一次点击"
+	//   产生的多次回调去重, 只让第一次真正生效。
+	_isDuplicateClick: function () {
+		var now = Date.now();
+		if (this._lastSendClickTime && now - this._lastSendClickTime < 300) {
+			console.log('[SZChat] 检测到 300ms 内的重复点击回调(可能是 Editor 里 Click Event 重复绑定), 已忽略这一次');
+			return true;
+		}
+		this._lastSendClickTime = now;
+		return false;
+	},
+
 	onEmotionClick: function (param) {
-        Global.AudioManager.playCommonSoundClickButton();
+		if (this._isDuplicateClick()) { return; }
+		Global.AudioManager.playCommonSoundClickButton();
 		var emoIdx = parseInt(param);
 		// 修复: getCanSendChat() 有副作用(会更新 chatRecord), 一次点击只能调用一次并复用结果,
 		// 否则第二次调用会因为"距刚才设置的 chatRecord 只过了 0ms"而被误判为冷却中。
 		var canSend = this.getCanSendChat();
 		console.log('[SZChat] onEmotionClick 触发, param=' + param + ' → emoIdx=' + emoIdx + ' canSend=' + canSend);
 		if (canSend) {
-			var notify = SZProto.gameChatNotify(1, emoIdx, null);
+			// 修复: 表情索引 0 会被服务端当成空值(falsy)清成 "", 导致收到推送后 msg 为空、表情不显示。
+			//   发送时统一 +1 (协议里表情编号 1~24), 接收端 SGHead.gameChat 里必须 -1 还原成资源索引 0~23。
+			var notify = SGProto.gameChatNotify(1, emoIdx + 1, null);
 			console.log('[SZChat][CHAT-SEND] 发送表情聊天 Notify type=' + notify.type + ' data=' + JSON.stringify(notify.data));
 			Global.NetworkManager.notify(GameMessageRouter, notify);
 		}
@@ -167,7 +123,8 @@ cc.Class({
 	},
 
 	onTextClick: function (event, param) {
-        Global.AudioManager.playCommonSoundClickButton();
+		if (this._isDuplicateClick()) { return; }
+		Global.AudioManager.playCommonSoundClickButton();
 		let text = [ '',
 			'快点啊，等到花儿都谢了！',
 			'不要吵了，不要吵了。专心玩游戏吧！',
@@ -178,8 +135,12 @@ cc.Class({
 			'看我通杀全场，这些钱都是我的！',
 			'不好意思啊，我要离开一会！',
 		][parseInt(param)];
-		if (this.getCanSendChat()) {
-			Global.NetworkManager.notify(GameMessageRouter, SGProto.gameChatNotify(2, text, null));
+		var canSend = this.getCanSendChat();
+		console.log('[SZChat] onTextClick 触发, param=' + param + ' → text=' + text + ' canSend=' + canSend);
+		if (canSend) {
+			var notify = SGProto.gameChatNotify(2, text, null);
+			console.log('[SZChat][CHAT-SEND] 发送快捷文字聊天 Notify type=' + notify.type + ' data=' + JSON.stringify(notify.data));
+			Global.NetworkManager.notify(GameMessageRouter, notify);
 		}
 		else {
 			Global.DialogManager.addTipDialog(`聊天太频繁，请${Global.Constant.chatCool}秒后再发！`);
@@ -188,24 +149,44 @@ cc.Class({
 	},
 
 	onButtonClick: function (event, param) {
-        Global.AudioManager.playCommonSoundClickButton();
-		cc.find('bg', this.node).active = true;
-		cc.find('Panel', this.node).active = true;
-		cc.find('Button', this.node).active = false;
+		Global.AudioManager.playCommonSoundClickButton();
+		// this.textPanle.active = true
+		// this.textContent.active = true
+		var bg    = this.bgNode    || this._findDeep('bg');
+		var panel = this.panelNode || this._findDeep('Panel');
+		var btn   = this.btnNode   || this._findButtonNode();
+		if (!bg || !panel || !btn) {
+			console.error('[SZChat.onButtonClick] 缺少必要节点, bg=' + !!bg + ' panel=' + !!panel + ' btn=' + !!btn);
+			return;
+		}
+		bg.active    = true;
+		panel.active = true;
+		btn.active   = false;
 	},
 
 	onChatClick: function (event, param) {
-        Global.AudioManager.playCommonSoundClickButton();
-		let edit = cc.find('Panel/EditBox', this.node);
+		if (this._isDuplicateClick()) { return; }
+		Global.AudioManager.playCommonSoundClickButton();
+		let edit = this.editBoxNode || this._findDeep('EditBox', this.panelNode) || cc.find('Panel/EditBox', this.node);
+		if (!edit) {
+			console.error('[SZChat.onChatClick] 找不到 EditBox 节点');
+			return;
+		}
 		let text = edit.getComponent(cc.EditBox).string;
+		var canSend = this.getCanSendChat();
+		console.log('[SZChat] onChatClick 触发, 原始 text=' + JSON.stringify(text) + ' canSend=' + canSend);
 		if (text.length > 0) {
-			if (this.getCanSendChat()) {
-				Global.NetworkManager.notify(GameMessageRouter, SGProto.gameChatNotify(2, text, null));
+			if (canSend) {
+				var notify = SGProto.gameChatNotify(2, text, null);
+				console.log('[SZChat][CHAT-SEND] 发送自定义文字聊天 Notify type=' + notify.type + ' data=' + JSON.stringify(notify.data));
+				Global.NetworkManager.notify(GameMessageRouter, notify);
 			}
 			else {
 				Global.DialogManager.addTipDialog(`聊天太频繁，请${Global.Constant.chatCool}秒后再发！`);
 			}
 			this.onCloseClick();
+		} else {
+			console.log('[SZChat] onChatClick text 为空, 不发送');
 		}
 	},
 
@@ -213,21 +194,30 @@ cc.Class({
 		if (event) {
 			Global.AudioManager.playCommonSoundClickButton();
 		}
-		cc.find('bg', this.node).active = false;
-		cc.find('Panel', this.node).active = false;
-		cc.find('Button', this.node).active = true;
-		let edit = cc.find('Panel/EditBox', this.node);
-		edit.getComponent(cc.EditBox).string = '';
+		var bg    = this.bgNode    || this._findDeep('bg');
+		var panel = this.panelNode || this._findDeep('Panel');
+		var btn   = this.btnNode   || this._findButtonNode();
+		if (bg)    { bg.active    = false; } else { console.error('[SZChat.onCloseClick] 找不到 bg 节点'); }
+		if (panel) { panel.active = false; } else { console.error('[SZChat.onCloseClick] 找不到 Panel 节点'); }
+		if (btn)   { btn.active   = true;  } else { console.error('[SZChat.onCloseClick] 找不到 Button 节点'); }
+		let edit = this.editBoxNode || this._findDeep('EditBox', this.panelNode) || cc.find('Panel/EditBox', this.node);
+		if (edit) { edit.getComponent(cc.EditBox).string = ''; }
 	},
 
 	onToggleClick: function (event, param) {
+		var emoScroll = this.emoScrollNode || this._findDeep('EmotionScrollView', this.panelNode) || cc.find('Panel/EmotionScrollView', this.node);
+		var msgScroll = this.msgScrollNode || this._findDeep('MsgScrollView', this.panelNode) || cc.find('Panel/MsgScrollView', this.node);
+		if (!emoScroll || !msgScroll) {
+			console.error('[SZChat.onToggleClick] 缺少必要节点, emoScroll=' + !!emoScroll + ' msgScroll=' + !!msgScroll);
+			return;
+		}
 		if (param == 'emotion') {
-			cc.find('Panel/EmotionScrollView', this.node).active = true;
-			cc.find('Panel/MsgScrollView', this.node).active = false;
+			emoScroll.active = true;
+			msgScroll.active = false;
 		}
 		else if (param == 'msg') {
-			cc.find('Panel/EmotionScrollView', this.node).active = false;
-			cc.find('Panel/MsgScrollView', this.node).active = true;
+			emoScroll.active = false;
+			msgScroll.active = true;
 		}
 	},
 
@@ -245,4 +235,3 @@ cc.Class({
 		return false;
 	},
 });
-

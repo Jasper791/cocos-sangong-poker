@@ -10458,7 +10458,7 @@
       "ctor": "Float64Array",
       "array": [
         -1.781,
-        65.627,
+        95,
         0,
         0,
         0,
@@ -10565,8 +10565,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -1.781,
-        65.627,
+        -2.272,
+        95.448,
         0,
         0,
         0,
@@ -36249,8 +36249,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        434,
-        -261,
+        483.671,
+        -99.567,
         0,
         0,
         0,
@@ -40282,7 +40282,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        -200,
+        -440.079,
         -100,
         0,
         0,
@@ -40582,7 +40582,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        200,
+        191.721,
         -100,
         0,
         0,
@@ -40882,8 +40882,8 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        0,
-        -31,
+        -120.04,
+        -93.09,
         0,
         0,
         0,
