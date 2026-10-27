@@ -570,6 +570,13 @@ api.joinRoomRequest = function (joinRoomID, cbRouter, cbFail){
     Global.NetworkManager.send(router, requestData, cbRouter || 'JoinRoomResponse', cbFail);
 };
 
+// 查房卡余额
+api.getRoomCardBalanceRequest = function (cbRouter) {
+    let router = 'game.unionHandler.getRoomCardBalance';
+    let requestData = {};
+    Global.NetworkManager.send(router, requestData, cbRouter || 'GetRoomCardBalanceResponse');
+}
+
 // --------------------------------------------其他相关------------------------------------------
 api.readEmailRequest = function(emailID, cbRouter){
     let router = 'hall.emailHandler.readEmail';

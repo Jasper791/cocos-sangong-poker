@@ -170,3 +170,17 @@ exp.getUnionInfoItemByUnionID = function (unionID) {
         return ele.unionID === unionID;
     })
 };
+
+/*
+ * 解析 game.unionHandler.getRoomCardBalance 的响应, 返回房卡数量(Number), 解析失败返回 NaN。
+ * 响应结构需与服务端对齐, 目前兼容: msg 直接是数字 / msg.roomCard / msg.balance。
+ */
+exp.parseRoomCardBalance = function (res) {
+    let data = (res && res.msg !== undefined) ? res.msg : res;
+    let value = (data && typeof data === 'object')
+        ? (data.roomCard !== undefined ? data.roomCard : data.balance)
+        : data;
+    if (value === undefined || value === null || value === '') return NaN;
+    return Number(value);
+};
+

@@ -301,6 +301,41 @@ cc.Class({
         cc.log('[HallDialog] _forceFitLayout applied: size=' + targetW + 'x' + targetH);
     },
 
+    /**
+    * 向服务端拉取最新房卡余额
+    * @param {boolean} isManual 是否为玩家手动点击刷新（手动时给出结果提示）
+    */
+    refreshRoomCardBalance: function (isManual) {
+        Global.API.hall.getRoomCardBalanceRequest(function (res) {
+            if (!cc.isValid(this)) { return; } // 响应回来时大厅可能已被销毁
+            let balance = Global.UserModel.parseRoomCardBalance(res);
+            if (isNaN(balance)) {
+                console.warn('[HALL] 房卡余额响应无法解析:', res);
+                if (isManual === true) { Global.DialogManager.addTipDialog("刷新失败，请稍后重试"); }
+                return;
+            }
+            if (Number(Global.UserModel.roomCard) !== balance) {
+                Global.UserModel.setProperties({ roomCard: balance });
+                this.updatePlayerInfo();
+                if (isManual === true) { Global.DialogManager.addTipDialog("房卡已更新：" + balance); }
+            } else if (isManual === true) {
+                Global.DialogManager.addTipDialog("房卡余额已是最新");
+            }
+        }.bind(this));
+    },
+
+
+    // 手动刷新（带 2 秒冷却，防止连点刷接口）
+    _doManualRefresh: function () {
+        if (this._refreshing) {
+            Global.DialogManager.addTipDialog("刷新太频繁，请稍后再试");
+            return;
+        }
+        this._refreshing = true;
+        this.scheduleOnce(function () { this._refreshing = false; }, 2);
+        this.refreshRoomCardBalance(true);
+    },
+
     messageCallbackHandler: function (router, data) {
         switch (router) {
             case 'SelfEntryRoomPush':
@@ -431,6 +466,10 @@ cc.Class({
                 break;
             case 'exchangeRecord':
                 Global.DialogManager.createDialog('UI/Card/ExchangeRecordDialog');
+                break;
+
+            case 'refreshCard':
+                this._doManualRefresh();
                 break;
         }
     }
