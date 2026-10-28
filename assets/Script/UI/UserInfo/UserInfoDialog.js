@@ -34,8 +34,22 @@ cc.Class({
             this.sexLabel.string = "女";
         }
 
+           function maskWalletAddress(
+            address,
+            start,
+            end
+        ) {
+            if (!address) return '';
+
+            if (address.length <= start + end) {
+                return address;
+            }
+
+            return `${address.slice(0, start)}...${address.slice(-end)}`;
+        }
+
         this.phoneLabel.string = Global.UserModel.mobilePhone;
-        this.addressLabel.string = Global.UserModel.location;
+        this.addressLabel.string = maskWalletAddress(Global.UserModel.account,4,6);;
     },
 
     start () {

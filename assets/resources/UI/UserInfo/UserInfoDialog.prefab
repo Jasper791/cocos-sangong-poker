@@ -2313,7 +2313,7 @@
   },
   {
     "__type__": "cc.Node",
-    "_name": "sex",
+    "_name": "addr",
     "_objFlags": 0,
     "_parent": {
       "__id__": 37
@@ -2408,7 +2408,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 70.84,
+      "width": 63.89,
       "height": 37.8
     },
     "_anchorPoint": {
@@ -2460,8 +2460,8 @@
     ],
     "_srcBlendFactor": 770,
     "_dstBlendFactor": 771,
-    "_string": "性  别:",
-    "_N$string": "性  别:",
+    "_string": "地 址:",
+    "_N$string": "地 址:",
     "_fontSize": 25,
     "_lineHeight": 30,
     "_enableWrapText": true,
@@ -4596,7 +4596,7 @@
       "__id__": 90
     },
     "addressLabel": {
-      "__id__": 106
+      "__id__": 65
     },
     "_id": ""
   },
