@@ -667,7 +667,7 @@ cc.Class({
 							if (data[k] != null && data[k] !== '') { idxRaw = data[k]; break; }
 						}
 					}
-					let idxN = parseInt(idxRaw, 10);
+					let idxN = parseInt(String(idxRaw).replace(/\D/g, ''), 10) - 1; // 协议编号 1~24 → 资源索引 0~23
 					if (isNaN(idxN) || idxN < 0 || idxN > 23) {
 						console.warn('[SGHead.gameChat] invalid emotion index: raw=' + JSON.stringify(idxRaw) + ' data=' + JSON.stringify(data));
 						return;

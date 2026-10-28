@@ -112,7 +112,7 @@ cc.Class({
 		if (canSend) {
 			// 修复: 表情索引 0 会被服务端当成空值(falsy)清成 "", 导致收到推送后 msg 为空、表情不显示。
 			//   发送时统一 +1 (协议里表情编号 1~24), 接收端 SGHead.gameChat 里必须 -1 还原成资源索引 0~23。
-			var notify = SGProto.gameChatNotify(1, emoIdx + 1, null);
+			var notify = SGProto.gameChatNotify(1, String(emoIdx + 1), null); // 服务端只接受字符串 msg, 数字会被清成 ""
 			console.log('[SZChat][CHAT-SEND] 发送表情聊天 Notify type=' + notify.type + ' data=' + JSON.stringify(notify.data));
 			Global.NetworkManager.notify(GameMessageRouter, notify);
 		}
