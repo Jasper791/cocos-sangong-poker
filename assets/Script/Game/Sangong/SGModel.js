@@ -398,7 +398,33 @@ model.delUser = function(chairID) {
 };
 
 model.getRobScaleByChairID = function (chairID) {
-	return this.robBankScales[chairID];
+	return this.robBankScales ? this.robBankScales[chairID] : undefined;
+};
+
+/* 当前玩法是否需要抢庄 */
+model.isRobBankGameType = function () {
+	let t = this.getGameType();
+	return t == SGProto.gameType.QIANGZHUANG ||
+		t == SGProto.gameType.DACHIXIAOZHUANG ||
+		t == SGProto.gameType.PAIDAZHUANG;
+};
+
+/* 是否处于抢庄倒计时阶段 */
+model.isRobBankStage = function () {
+	return this.gameStatus == SGProto.gameStatus.ROB_BANK && this.isRobBankGameType();
+};
+
+/* 该玩家是否已选择(抢/不抢). robScale 为 null/undefined 表示未选 */
+model.hasRobbed = function (chairID) {
+	let v = this.getRobScaleByChairID(chairID);
+	return v !== null && v !== undefined;
+};
+
+/* 我现在能否点抢庄/不抢: 抢庄阶段 + 我是座位上的局内玩家 + 还没选 */
+model.canRobBank = function () {
+	let cid = this.getMyChairID();
+	if (cid == null || cid >= this.getChairCount()) { return false; }
+	return this.isRobBankStage() && this.getIsPlayingByChairID(cid) && !this.hasRobbed(cid);
 };
 
 model.getPourScoreByChairID = function (chairID) {

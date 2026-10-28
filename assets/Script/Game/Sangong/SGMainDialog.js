@@ -92,6 +92,7 @@ cc.Class({
 			}
 		}		/* cc.find('TrustLabel', this.node).active = SGModel.getTrustByChairID(SGModel.getMyChairID()); */
 		this.updateTrustButton();
+		this._updateRobBankButtons();
 		this.updatePangguan();
 		this._updateEntryButtons();
 		this._setNodeActive('Voice', SGModel.getGameRule().yuyin);
@@ -301,6 +302,7 @@ cc.Class({
 				}
 				this.updatePangguan();
 				this.updateTrustButton();
+				this._updateRobBankButtons();
 				let user = SGModel.getUserByChairID(SGModel.getMyChairID());
 				if (SGModel.getGameStatus() == SGProto.gameStatus.NONE && !(user.userStatus&RoomProto.userStatusEnum.READY) && SGModel.getMyChairID() < SGModel.getChairCount() && SGModel.getCurBureau() < SGModel.getMaxBureau()) {
 					if (SGModel.getGameStatus() == SGProto.gameStatus.NONE && !(user.userStatus&RoomProto.userStatusEnum.READY) && SGModel.getMyChairID() < SGModel.getChairCount()) {
@@ -337,6 +339,7 @@ cc.Class({
 			else if(msg.type === SGProto.GAME_TRUST_PUSH) {
 				if (msg.data.chairID == SGModel.getMyChairID()) {
 					this.updateTrustButton();
+					this._updateRobBankButtons();
 				}
 			}
 			else if(msg.type === SGProto.GAME_REVIEW_PUSH) {
@@ -361,6 +364,9 @@ cc.Class({
 					console.warn('[SGMainDialog GAME_REVIEW_PUSH] err:', e && e.message ? e.message : e);
 					Global.DialogManager.addTipDialog('暂无牌面回顾数据');
 				}
+			}
+			else if(msg.type === SGProto.GAME_ROB_BANK_PUSH || msg.type === SGProto.GAME_BANKER_PUSH) {
+				this._updateRobBankButtons();
 			}
 			else if(msg.type === SGProto.GAME_RESULT_PUSH) {
 				let cuopaiRoot = cc.find('CuopaiNode', this.node);
@@ -480,6 +486,82 @@ cc.Class({
 		}
 		/* 任何人准备后隐藏 copy/invite/backhall */
 		this._updateEntryButtons();
+	},
+
+	/* ================= 抢庄倒计时: 每个玩家选「抢庄」/「不抢」 ================= */
+	/* 按钮由代码动态创建(无需改预制体), 位置/大小/倍数在这里调 */
+	_robBankCfg: function () {
+		return {
+			pos:      cc.v2(0, -30), /* 相对主场景节点中心, 太靠上/下改这里 */
+			width:    150,
+			height:   64,
+			gap:      40,
+			robScale: 1,             /* 「抢庄」发给服务端的 robScale; 「不抢」固定发 0 (若服务端约定不同在此改) */
+		};
+	},
+
+	_createRobBankBtn: function (text, color, x, scale) {
+		let cfg = this._robBankCfg();
+		let n = new cc.Node(scale > 0 ? 'RobButton' : 'NotRobButton');
+		n.setContentSize(cfg.width, cfg.height);
+		n.setPosition(x, 0);
+		let g = n.addComponent(cc.Graphics);
+		g.fillColor = color;
+		g.roundRect(-cfg.width / 2, -cfg.height / 2, cfg.width, cfg.height, cfg.height / 2);
+		g.fill();
+		let ln = new cc.Node('Label');
+		ln.color = cc.Color.WHITE;
+		let lb = ln.addComponent(cc.Label);
+		lb.string = text;
+		lb.fontSize = 30;
+		lb.lineHeight = 36;
+		ln.parent = n;
+		let btn = n.addComponent(cc.Button);
+		btn.transition = cc.Button.Transition.SCALE;
+		btn.zoomScale = 0.92;
+		n.on('click', () => { this.onRobBankClick(null, scale); }, this);
+		return n;
+	},
+
+	_ensureRobBankNode: function () {
+		if (this._robBankNode && this._robBankNode.isValid) { return this._robBankNode; }
+		let cfg = this._robBankCfg();
+		let root = new cc.Node('RobBankButtons');
+		root.setPosition(cfg.pos);
+		let half = (cfg.width + cfg.gap) / 2;
+		this._createRobBankBtn('抢庄', new cc.Color(230, 120, 20), -half, cfg.robScale).parent = root;
+		this._createRobBankBtn('不抢', new cc.Color(90, 100, 120), half, 0).parent = root;
+		root.parent = this.node;
+		root.zIndex = 100;
+		this._robBankNode = root;
+		return root;
+	},
+
+	/* 统一收口: 抢庄阶段且我还没选 → 显示; 其余情况(已选/阶段结束/托管/观战) → 隐藏 */
+	_updateRobBankButtons: function () {
+		try {
+			let show = SGModel.getGameInited() && SGModel.canRobBank();
+			if (show) {
+				let myChair = SGModel.getMyChairID();
+				if (SGModel.getTrustByChairID(myChair)) { show = false; } /* 托管中由服务端代选 */
+			}
+			if (show) {
+				this._ensureRobBankNode().active = true;
+			}
+			else if (this._robBankNode && this._robBankNode.isValid) {
+				this._robBankNode.active = false;
+			}
+		} catch (e) {
+			console.error('[SGMainDialog._updateRobBankButtons] err', e);
+		}
+	},
+
+	onRobBankClick: function (event, scale) {
+		if (!SGModel.getGameInited() || !SGModel.canRobBank()) { return; }
+		Global.AudioManager.playCommonSoundClickButton();
+		Global.NetworkManager.notify(GameMessageRouter, SGProto.gameRobBankNotify(Number(scale) || 0));
+		/* 点完立即隐藏, 防止重复点击; 服务端 GAME_ROB_BANK_PUSH 回来后模型会记下我的选择 */
+		if (this._robBankNode && this._robBankNode.isValid) { this._robBankNode.active = false; }
 	},
 
 	onReadyClick: function (event, param) {
