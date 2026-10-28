@@ -823,14 +823,47 @@ cc.Class({
 		Global.NetworkManager.notify(GameMessageRouter, SGProto.gameTrushNotify(false));
 	},
 
+	/* 取第一个有值的字段(兼容不同字段名), 都没有返回 undefined */
+	_pickRule: function (rule, names) {
+		for (let i = 0; i < names.length; ++i) {
+			let v = rule[names[i]];
+			if (v !== undefined && v !== null && v !== '') { return v; }
+		}
+		return undefined;
+	},
+
+	/* 邀请好友 / 复制房间信息 统一文案:
+	 * 三公｜房号453895｜10局｜2-6人｜抢庄三公｜平倍｜全暗｜分数1/2/3/4[｜下注上限N] */
+	getShareText: function () {
+		let rule = SGModel.getGameRule() || {};
+		let parts = ['三公', '房号' + SGModel.getRoomID(), SGModel.getMaxBureau() + '局'];
+
+		let maxP = Number(this._pickRule(rule, ['maxPlayerCount', 'maxPlayer'])) || 0;
+		let minP = Number(this._pickRule(rule, ['minPlayerCount', 'minPlayer'])) || 0;
+		if (maxP > 0) { parts.push((minP > 0 && minP !== maxP ? minP + '-' + maxP : maxP) + '人'); }
+
+		let mode = ['', '抢庄三公', '大吃小', '霸王庄', '轮庄', '三公坐庄', '牌大坐庄'][rule.gameFrameType];
+		let scale = ['', '翻倍', '平倍'][rule.scaleType];
+		let send = ['', '全暗', '明1暗2', '明2暗1'][rule.sendCardType];
+		if (mode) { parts.push(mode); }
+		if (scale) { parts.push(scale); }
+		if (send) { parts.push(send); }
+
+		let score = this._pickRule(rule, ['scoreList', 'scores', 'baseScores', 'baseScore', 'diFen']);
+		if (Array.isArray(score)) { score = score.join('/'); }
+		if (score !== undefined) { parts.push('分数' + score); }
+
+		/* 填了下注上限才带 */
+		let limit = this._pickRule(rule, ['betLimit', 'maxBet', 'betMax', 'xiazhuLimit']);
+		if (limit !== undefined && Number(limit) > 0) { parts.push('下注上限' + limit); }
+
+		return parts.join('｜');
+	},
+
 	onCopyRoomID: function () {
 		if(!SGModel.getGameInited()) { return; }
 		Global.AudioManager.playCommonSoundClickButton();
-		let str = '三公---房间号：' + SGModel.getRoomID() + ' ';
-		let rule = this.getRule();
-		for (let key in rule) {
-			str += key + rule[key] + ' ';
-		}
+		let str = this.getShareText();
 		console.log(str);
 		Global.PlatformHelper.copyText(str);
 	},
@@ -839,8 +872,7 @@ cc.Class({
 		if(!SGModel.getGameInited()) { return; }
 		Global.AudioManager.playCommonSoundClickButton();
 		// 邀请好友: 在原生平台调用微信分享, 在 Web 平台回退到复制邀请文案
-		let roomID = SGModel.getRoomID();
-		let description = '三公---房间号：' + roomID + '，快加入我一起游戏吧！';
+		let description = this.getShareText();
 		let url = Global.ConfigModel.downloadUrl || (Global.Constant.gateServerAddress + '/download');
 		let title = '三公';
 		let imgPath = Global.ConfigModel.iconUrl || (Global.Constant.gateServerAddress + '/icon.png');
