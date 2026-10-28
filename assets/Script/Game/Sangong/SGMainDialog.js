@@ -26,6 +26,7 @@ cc.Class({
 		this.headNodeArray = [];
 		this.cardsNodeArray = [];
 		SGModel.init(); /* 保存数据 */ 
+		this._updateRobBankButtons(); /* 进房前先隐藏抢庄按钮 */
 		Global.MessageCallback.addListener('RoomMessagePush', this);
 		Global.MessageCallback.addListener('GameMessagePush', this);
 		Global.MessageCallback.addListener('ReConnectSuccess', this);
@@ -488,80 +489,30 @@ cc.Class({
 		this._updateEntryButtons();
 	},
 
-	/* ================= 抢庄倒计时: 每个玩家选「抢庄」/「不抢」 ================= */
-	/* 按钮由代码动态创建(无需改预制体), 位置/大小/倍数在这里调 */
-	_robBankCfg: function () {
-		return {
-			pos:      cc.v2(0, -30), /* 相对主场景节点中心, 太靠上/下改这里 */
-			width:    150,
-			height:   64,
-			gap:      40,
-			robScale: 1,             /* 「抢庄」发给服务端的 robScale; 「不抢」固定发 0 (若服务端约定不同在此改) */
-		};
-	},
-
-	_createRobBankBtn: function (text, color, x, scale) {
-		let cfg = this._robBankCfg();
-		let n = new cc.Node(scale > 0 ? 'RobButton' : 'NotRobButton');
-		n.setContentSize(cfg.width, cfg.height);
-		n.setPosition(x, 0);
-		let g = n.addComponent(cc.Graphics);
-		g.fillColor = color;
-		g.roundRect(-cfg.width / 2, -cfg.height / 2, cfg.width, cfg.height, cfg.height / 2);
-		g.fill();
-		let ln = new cc.Node('Label');
-		ln.color = cc.Color.WHITE;
-		let lb = ln.addComponent(cc.Label);
-		lb.string = text;
-		lb.fontSize = 30;
-		lb.lineHeight = 36;
-		ln.parent = n;
-		let btn = n.addComponent(cc.Button);
-		btn.transition = cc.Button.Transition.SCALE;
-		btn.zoomScale = 0.92;
-		n.on('click', () => { this.onRobBankClick(null, scale); }, this);
-		return n;
-	},
-
-	_ensureRobBankNode: function () {
-		if (this._robBankNode && this._robBankNode.isValid) { return this._robBankNode; }
-		let cfg = this._robBankCfg();
-		let root = new cc.Node('RobBankButtons');
-		root.setPosition(cfg.pos);
-		let half = (cfg.width + cfg.gap) / 2;
-		this._createRobBankBtn('抢庄', new cc.Color(230, 120, 20), -half, cfg.robScale).parent = root;
-		this._createRobBankBtn('不抢', new cc.Color(90, 100, 120), half, 0).parent = root;
-		root.parent = this.node;
-		root.zIndex = 100;
-		this._robBankNode = root;
-		return root;
-	},
-
-	/* 统一收口: 抢庄阶段且我还没选 → 显示; 其余情况(已选/阶段结束/托管/观战) → 隐藏 */
+	/* ================= 抢庄倒计时: 只控制「抢庄」/「不抢」按钮的显示/隐藏 =================
+	 * 按钮是场景里已有的节点(主场景节点的直接子节点): qiangzhuanButton / buqiangzhuanButton
+	 * 点击事件在编辑器里配置, 这里不处理点击. */
 	_updateRobBankButtons: function () {
 		try {
+			let yes = cc.find('qiangzhuanButton', this.node);
+			let no  = cc.find('buqiangzhuanButton', this.node);
+			/* 抢庄阶段 + 我是局内玩家 + 我还没选 才显示; 托管中由服务端代选, 不显示 */
 			let show = SGModel.getGameInited() && SGModel.canRobBank();
-			if (show) {
-				let myChair = SGModel.getMyChairID();
-				if (SGModel.getTrustByChairID(myChair)) { show = false; } /* 托管中由服务端代选 */
-			}
-			if (show) {
-				this._ensureRobBankNode().active = true;
-			}
-			else if (this._robBankNode && this._robBankNode.isValid) {
-				this._robBankNode.active = false;
-			}
+			if (show && SGModel.getTrustByChairID(SGModel.getMyChairID())) { show = false; }
+			if (yes) { yes.active = !!show; }
+			if (no)  { no.active  = !!show; }
 		} catch (e) {
 			console.error('[SGMainDialog._updateRobBankButtons] err', e);
 		}
 	},
 
-	onRobBankClick: function (event, scale) {
+	/* 在编辑器里给两个按钮的 Click Events 绑定此方法:
+	 * 抢庄按钮 CustomEventData 填 1, 不抢按钮填 0 (编辑器传进来是字符串, 这里转数字) */
+	onRobBankClick: function (event, param) {
 		if (!SGModel.getGameInited() || !SGModel.canRobBank()) { return; }
 		Global.AudioManager.playCommonSoundClickButton();
-		Global.NetworkManager.notify(GameMessageRouter, SGProto.gameRobBankNotify(Number(scale) || 0));
-		/* 点完立即隐藏, 防止重复点击; 服务端 GAME_ROB_BANK_PUSH 回来后模型会记下我的选择 */
-		if (this._robBankNode && this._robBankNode.isValid) { this._robBankNode.active = false; }
+		Global.NetworkManager.notify(GameMessageRouter, SGProto.gameRobBankNotify(Number(param) || 0));
+		/* 隐藏由服务端回推 GAME_ROB_BANK_PUSH 后 _updateRobBankButtons 统一处理 */
 	},
 
 	onReadyClick: function (event, param) {
