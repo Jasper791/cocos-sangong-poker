@@ -2904,7 +2904,7 @@
       "__id__": 71
     },
     "_children": [],
-    "_active": true,
+    "_active": false,
     "_components": [
       {
         "__id__": 76
@@ -3042,7 +3042,7 @@
       "__type__": "TypedArray",
       "ctor": "Float64Array",
       "array": [
-        116,
+        76.022,
         0,
         0,
         0,

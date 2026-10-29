@@ -26,7 +26,7 @@ cc.Class({
 
         this.nicknameText.string = Global.UserModel.nickname || '玩家';
         this.idText.string = Global.UserModel.uid;
-        this.goldNumText.string = Global.UserModel.gold;
+        this.goldNumText.string = Global.UserModel.roomCard || 0;
 
         if(Global.UserModel.sex === 0){
             this.sexLabel.string = "男";
