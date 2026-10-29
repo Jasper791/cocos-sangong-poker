@@ -800,7 +800,7 @@ cc.Class({
 		if (scale) { parts.push(scale); }
 		if (send) { parts.push(send); }
 
-		let score = this._pickRule(rule, ['scoreList', 'scores', 'baseScores', 'baseScore', 'diFen']);
+		let score = rule.canPourScores
 		if (Array.isArray(score)) { score = score.join('/'); }
 		if (score !== undefined) { parts.push('分数' + score); }
 

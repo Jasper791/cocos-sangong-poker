@@ -234,7 +234,7 @@ model.messageCallbackHandler = function(router, msg) {
 				}
 				this.result = null;
 				this.handCards = [null, null, null, null, null, null, null, null, null, null];
-				this.robBankScales = [null, null, null, null, null, null, null, null, null, null];
+				this.robBankScales = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1];
 				this.pourScores = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 				this.showCards = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 				let gameType = this.getGameType();
@@ -414,10 +414,10 @@ model.isRobBankStage = function () {
 	return this.gameStatus == SGProto.gameStatus.ROB_BANK && this.isRobBankGameType();
 };
 
-/* 该玩家是否已选择(抢/不抢). robScale 为 null/undefined 表示未选 */
+/* 该玩家是否已选择(抢/不抢). 服务端用 -1 表示未选, 0 = 不抢, >0 = 抢的倍数; null/undefined 也视为未选 */
 model.hasRobbed = function (chairID) {
 	let v = this.getRobScaleByChairID(chairID);
-	return v !== null && v !== undefined;
+	return v !== null && v !== undefined && v >= 0;
 };
 
 /* 我现在能否点抢庄/不抢: 抢庄阶段 + 我是座位上的局内玩家 + 还没选 */
@@ -461,8 +461,9 @@ model.getMaxCanPourScore = function () {
 		/* 最大倍率: 豹子开启时为 BAOZI(5), 版本1基准(豹子不强化)时为 SANGONG(4) */
 		let scale = (this.gameRule.scaleType == SGProto.scaleType.LITTLE)? 1:
 			(SGLogic.isBaoziOn()? SGProto.cardsType.BAOZI : SGProto.cardsType.SANGONG);
-		if (this.bankerChairID != null && this.robBankScales[this.bankerChairID] != null) {
-			bankerScale = this.robBankScales[this.bankerChairID];
+		let bs = (this.bankerChairID != null && this.robBankScales) ? this.robBankScales[this.bankerChairID] : null;
+		if (bs != null && bs > 0) {
+			bankerScale = bs;
 		}
 		maxScore = Math.floor(score/scale/bankerScale);
 		if (this.gameRule.maxCanPourGold && maxScore > this.gameRule.maxCanPourGold*this.gameRule.baseScore) {
