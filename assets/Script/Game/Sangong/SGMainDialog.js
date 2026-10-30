@@ -957,7 +957,8 @@ cc.Class({
 		let chairCount = SGModel.getGameRule().maxPlayerCount;
 		/* [调试日志] 头像重叠排查用: chairCount 是房间"座位总数"(不是当前在座人数). 10 即 10 人桌, 3 个人入座时, 后入座者看到的其他人会落在相对座位 8/9(左侧), 间距曾为 132 而重叠. 确认问题后可删除此行. */
 		console.log('[SGMainDialog.setHeadAndCard] maxPlayerCount=' + chairCount + ' myChairID=' + SGModel.getMyChairID());
-		let headPosArray = [cc.v2(-586, -293), cc.v2(606, -40), cc.v2(561, 141), cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262), cc.v2(-568, 141), cc.v2(-605, -37)];
+		// [修复-头像重叠] 头像整体高度(头像+昵称+分数)约200, 同侧相邻座位 y 间距需 >= 215. 8人桌右侧 i=1,2 / 左侧 i=6,7 由原来约180拉大到215.
+		let headPosArray = [cc.v2(-586, -293), cc.v2(606, -70), cc.v2(561, 145), cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262), cc.v2(-568, 145), cc.v2(-605, -70)];
 		let cardPosArray = [cc.v2(41, -279), cc.v2(416, -88), cc.v2(373, 92), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-275, 116), cc.v2(-470, 92), cc.v2(-508, -85)];
 		let choosedArray = [1, 2, 3, 4, 5, 6, 7, 8];
 		if (chairCount == 6) {
@@ -974,9 +975,9 @@ cc.Class({
 			// 若头像预制体尺寸/布局后续有调整, 请保证相邻同侧座位 y 间距 >= 头像整体高度 + 10.
 			headPosArray = [
 				cc.v2(-586, -293),                                      // 0 自己(左下)
-				cc.v2(606, -99), cc.v2(606, 61), cc.v2(561, 221),       // 1~3 右侧, 间距160
-				cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262),     // 4~6 上方(未改)
-				cc.v2(-568, 221), cc.v2(-605, 61), cc.v2(-605, -99)     // 7~9 左侧, 间距160
+				cc.v2(606, -90), cc.v2(606, 125), cc.v2(561, 340),      // 1~3 右侧, 间距215
+				cc.v2(165, 261), cc.v2(-90, 303), cc.v2(-340, 262),     // 4~6 上方, 横向间距拉到 ~250, 并避开 3 号位牌区的"已准备"提示
+				cc.v2(-568, 340), cc.v2(-605, 125), cc.v2(-605, -90)     // 7~9 左侧, 间距215
 			];
 			// 注意: cardPosArray 左右两侧牌的间距仍为 ~132, 若牌的高度 > 132 也会重叠, 需同步调整(目前未改动).
 			cardPosArray = [cc.v2(41, -279), cc.v2(416, -147), cc.v2(416, -19), cc.v2(373, 112), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-257, 116), cc.v2(-470, 116), cc.v2(-508, -16), cc.v2(-508, -148)];
@@ -990,6 +991,12 @@ cc.Class({
 			if (i > 0) {
 				headNode.setPosition(headPosArray[i]);
 				cardsNode.setPosition(cardPosArray[i]);
+			}
+			// [修复-头像重叠] 10人桌屏幕空间不足(单侧3个头像 + 左下自己 + 左上房间信息), 他人头像整体缩小到 0.8.
+			// 用 _sgBaseScale 记录预制体原始缩放, 防止 setHeadAndCard 被重复调用时连续缩小. 想调大小只改下面的 0.8.
+			if (chairCount == 10 && i > 0) {
+				if (headNode._sgBaseScale === undefined) { headNode._sgBaseScale = headNode.scaleX; }
+				headNode.setScale(headNode._sgBaseScale * 0.8);
 			}
 			this.headNodeArray.push(headNode);
 			headNode.getComponent('SGHead').setIndex(i);
