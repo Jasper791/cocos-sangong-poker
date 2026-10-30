@@ -313,6 +313,11 @@ cc.Class({
 	 * 设置下分
 	 */
 	setPourScore: function (score, animal) {
+		/* 庄家不下注, 不显示下注分 */
+		if (SGModel.getBankerChairID() == this.getChairID()) {
+			this.scoreNode.active = false;
+			return;
+		}
 		if (score == 0 || score == null) {
 			this.scoreNode.active = false;
 		}
@@ -438,7 +443,7 @@ cc.Class({
 					let user = SGModel.getUserByChairID(this.getChairID());
 					if (user) {
 						this.robSprite.node.active = false;
-						this.scoreNode.active = false;
+						/* 下注分按座位公示, 发牌阶段继续显示; 下一局 USER_READY_PUSH 时统一清空 */
 						this.readyNode.active = (user.userStatus&RoomProto.userStatusEnum.READY);
 						this.bankerNode.active = (SGModel.getBankerChairID() == this.getChairID());
 						this.winScoreNode.active = false;

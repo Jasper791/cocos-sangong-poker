@@ -224,6 +224,13 @@ model.messageCallbackHandler = function(router, msg) {
 			this.curScores = msg.data.result.winScores || [];
 			this.tick = 0;
 		}
+		else if(msg.type === SGProto.GAME_TRUST_PUSH) {
+			/* 托管状态以服务端推送为准, 保证托管提示和取消按钮及时同步 */
+			if (msg.data && msg.data.chairID != null) {
+				if (!Array.isArray(this.userTrustArray)) { this.userTrustArray = []; }
+				this.userTrustArray[msg.data.chairID] = !!msg.data.trust;
+			}
+		}
 		else if(msg.type === SGProto.GAME_STATUS_PUSH) {
 			this.tick = msg.data.tick;
 			this.gameStatus = msg.data.gameStatus;

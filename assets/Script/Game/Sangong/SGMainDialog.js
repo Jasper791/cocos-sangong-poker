@@ -101,8 +101,8 @@ cc.Class({
 		let sgRule = SGModel.getGameRule() || {};
 		let chatNode = cc.find('ChatNode', this.node);
 		if (chatNode) { chatNode.active = (sgRule.isChat !== false); }
-		// let huikanBtn = cc.find('Setting/Layout/HuikanButton', this.node);
-		// if (huikanBtn) { huikanBtn.active = (sgRule.isReview !== false); }
+		let huikanBtn = cc.find('Setting/Layout/HuikanButton', this.node);
+		if (huikanBtn) { huikanBtn.active = (sgRule.isReview !== false); }
 	},
 
 	_refreshHeads () {
@@ -720,15 +720,15 @@ cc.Class({
 				if (s) { try { Global.CCHelper.updateSpriteFrame(url, s); } catch(_) {} }
 			}
 			// 展开时按房规同步刷新: 回看按钮 / 托管按钮 / 聊天按钮 的显隐, 避免 prefab 里手动开关与房规不符
-			// try {
-			// 	let sgRule = SGModel.getGameRule() || {};
-			// 	let hk = cc.find('Setting/Layout/HuikanButton', this.node);
-			// 	if (hk) { hk.active = (sgRule.isReview !== false); }
-			// 	/* 托管按钮走统一逻辑(含房规/状态判断), 不再直接按 canTrust 强行显示 */
-			// 	this.updateTrustButton();
-			// } catch(e) {
-			// 	console.warn('[SGMainDialog.onSwitchClick] refresh by rule err:', e && e.message ? e.message : e);
-			// }
+			try {
+				let sgRule = SGModel.getGameRule() || {};
+				let hk = cc.find('Setting/Layout/HuikanButton', this.node);
+				if (hk) { hk.active = (sgRule.isReview !== false); }
+				/* 托管按钮沿用统一逻辑, 按房规和最新服务端状态显隐 */
+				this.updateTrustButton();
+			} catch(e) {
+				console.warn('[SGMainDialog.onSwitchClick] refresh by rule err:', e && e.message ? e.message : e);
+			}
 		}
 	},
 
@@ -955,6 +955,8 @@ cc.Class({
 
 	setHeadAndCard: function () {
 		let chairCount = SGModel.getGameRule().maxPlayerCount;
+		/* [调试日志] 头像重叠排查用: chairCount 是房间"座位总数"(不是当前在座人数). 10 即 10 人桌, 3 个人入座时, 后入座者看到的其他人会落在相对座位 8/9(左侧), 间距曾为 132 而重叠. 确认问题后可删除此行. */
+		console.log('[SGMainDialog.setHeadAndCard] maxPlayerCount=' + chairCount + ' myChairID=' + SGModel.getMyChairID());
 		let headPosArray = [cc.v2(-586, -293), cc.v2(606, -40), cc.v2(561, 141), cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262), cc.v2(-568, 141), cc.v2(-605, -37)];
 		let cardPosArray = [cc.v2(41, -279), cc.v2(416, -88), cc.v2(373, 92), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-275, 116), cc.v2(-470, 92), cc.v2(-508, -85)];
 		let choosedArray = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -964,7 +966,19 @@ cc.Class({
 			choosedArray = [1, 2, 4, 5, 6, 8];
 		}
 		else if (chairCount == 10) {
-			headPosArray = [cc.v2(-586, -293), cc.v2(606, -99), cc.v2(606, 29), cc.v2(561, 161), cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262), cc.v2(-568, 165), cc.v2(-605, 32), cc.v2(-605, -100)];
+			// [修复-头像重叠] 10人桌左右两侧相邻头像的纵向间距原为 ~132, 小于头像整体可视高度(头像+昵称+分数 约148), 导致上下重叠.
+			// 现将左右两侧相邻座位的 y 间距统一拉大到 160 (>148), 其余座位坐标不变.
+			// 对应关系(下标 i 为座位序号):
+			//   i=0 自己(左下, 实际位置由预制体决定, 此处坐标仅供 fitIphone 计算)  i=1~3 右侧(由下到上)  i=4~6 上方  i=7~9 左侧(由上到下)
+			// 修改项: i=2 (606,29)->(606,61); i=3 (561,161)->(561,221); i=7 (-568,165)->(-568,221); i=8 (-605,32)->(-605,61); i=9 (-605,-100)->(-605,-99)
+			// 若头像预制体尺寸/布局后续有调整, 请保证相邻同侧座位 y 间距 >= 头像整体高度 + 10.
+			headPosArray = [
+				cc.v2(-586, -293),                                      // 0 自己(左下)
+				cc.v2(606, -99), cc.v2(606, 61), cc.v2(561, 221),       // 1~3 右侧, 间距160
+				cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262),     // 4~6 上方(未改)
+				cc.v2(-568, 221), cc.v2(-605, 61), cc.v2(-605, -99)     // 7~9 左侧, 间距160
+			];
+			// 注意: cardPosArray 左右两侧牌的间距仍为 ~132, 若牌的高度 > 132 也会重叠, 需同步调整(目前未改动).
 			cardPosArray = [cc.v2(41, -279), cc.v2(416, -147), cc.v2(416, -19), cc.v2(373, 112), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-257, 116), cc.v2(-470, 116), cc.v2(-508, -16), cc.v2(-508, -148)];
 			choosedArray = [1, 9, 2, 3, 4, 5, 6, 7, 8, 10];
 		}

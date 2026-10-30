@@ -180,6 +180,12 @@ cc.Class({
         try { this._forceFitLayout(); } catch (e) { cc.warn('[HallDialog] start _forceFitLayout failed:', e); }
     },
 
+     // 每次大厅显示(首次创建、从游戏/其他界面返回)都向服务端拉一次最新房卡余额,
+    // 避免创建房间/结算扣卡后, 本地 UserModel.roomCard 仍是旧值
+    onEnable: function () {
+        this.refreshRoomCardBalance();
+    },
+
     onDestroy: function () {
         Global.MessageCallback.removeListener('SelfEntryRoomPush', this);
         Global.MessageCallback.removeListener('UpdateUserInfoUI', this);
