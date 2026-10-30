@@ -21,7 +21,8 @@ cc.Class({
         unionBgNode: cc.Node,
         gameMusicNode: cc.Node,
         cardBgNode: cc.Node,
-        gameBgNode: cc.Node
+        gameBgNode: cc.Node,
+        dismissBtn: cc.Button
     },
 
     // use this for initialization
@@ -37,17 +38,17 @@ cc.Class({
         this.selectMask = true;
 
         let type = "game";
-        if (!!this.dialogParameters){
+        if (!!this.dialogParameters) {
             type = this.dialogParameters.type || "game";
         }
-        if (type === 'union'){
+        if (type === 'union') {
             this.unionBgNode.active = true;
             let unionBg = cc.sys.localStorage.getItem('unionBg');
-            if (!unionBg || unionBg === 'unionBg1'){
+            if (!unionBg || unionBg === 'unionBg1') {
                 let node = this.unionBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle1");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (unionBg === 'unionBg2'){
+            } else if (unionBg === 'unionBg2') {
                 let node = this.unionBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle2");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
@@ -55,69 +56,70 @@ cc.Class({
 
             this.hallMusicNode.active = true;
             let hallMusic = cc.sys.localStorage.getItem('hallMusic');
-            if (!hallMusic || hallMusic === 'hallMusic1'){
+            if (!hallMusic || hallMusic === 'hallMusic1') {
                 let node = this.hallMusicNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle1");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (hallMusic === 'hallMusic2'){
+            } else if (hallMusic === 'hallMusic2') {
                 let node = this.hallMusicNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle2");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
             }
-        } else if (type === 'game'){
+        } else if (type === 'game') {
             this.gameMusicNode.active = true;
             let gameMusic = cc.sys.localStorage.getItem('gameMusic');
-            if (!gameMusic || gameMusic === 'gameMusic1'){
+            if (!gameMusic || gameMusic === 'gameMusic1') {
                 let node = this.gameMusicNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle1");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (gameMusic === 'gameMusic2'){
+            } else if (gameMusic === 'gameMusic2') {
                 let node = this.gameMusicNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle2");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
             }
             this.cardBgNode.active = true;
             let cardBg = cc.sys.localStorage.getItem('cardBg');
-            if (!cardBg || cardBg === 'cardBg1'){
+            if (!cardBg || cardBg === 'cardBg1') {
                 let node = this.cardBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle1");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (cardBg === 'cardBg2'){
+            } else if (cardBg === 'cardBg2') {
                 let node = this.cardBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle2");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (cardBg === 'cardBg3'){
+            } else if (cardBg === 'cardBg3') {
                 let node = this.cardBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle3");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (cardBg === 'cardBg4'){
+            } else if (cardBg === 'cardBg4') {
                 let node = this.cardBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle4");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
             }
-			if (Global.DialogManager.isDialogExit('Game/Majiang/MJMainDialog')) {
-				this.cardBgNode.active = false;
-			}
+            if (Global.DialogManager.isDialogExit('Game/Majiang/MJMainDialog')) {
+                this.cardBgNode.active = false;
+            }
 
             this.gameBgNode.active = true;
+            this.dismissBtn.node.active = true
             let gameBg = cc.sys.localStorage.getItem('gameBg');
-            if (!gameBg || gameBg === 'gameBg1'){
+            if (!gameBg || gameBg === 'gameBg1') {
                 let node = this.gameBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle1");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (gameBg === 'gameBg2'){
+            } else if (gameBg === 'gameBg2') {
                 let node = this.gameBgNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle2");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
             }
-        } else if (type === 'hall'){
+        } else if (type === 'hall') {
             this.hallMusicNode.active = true;
             let hallMusic = cc.sys.localStorage.getItem('hallMusic');
-            if (!hallMusic || hallMusic === 'hallMusic1'){
+            if (!hallMusic || hallMusic === 'hallMusic1') {
                 let node = this.hallMusicNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle1");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
-            } else if (hallMusic === 'hallMusic2'){
+            } else if (hallMusic === 'hallMusic2') {
                 let node = this.hallMusicNode.getChildByName("ToggleContainer");
                 let toggleNode = node.getChildByName("toggle2");
                 toggleNode.getComponent(cc.Toggle).isChecked = true;
@@ -137,16 +139,16 @@ cc.Class({
             case 'music_slider':
                 this.progressMusic.progress = event.progress;
                 Global.AudioManager.setMusicVolume(this.progressMusic.progress);
-				if(this.callback) {
-					this.callback();
-				}
+                if (this.callback) {
+                    this.callback();
+                }
                 break;
             case 'sound_slider':
                 this.progressSound.progress = event.progress;
                 Global.AudioManager.setSoundVolume(this.progressSound.progress);
-				if(this.callback) {
-					this.callback();
-				}
+                if (this.callback) {
+                    this.callback();
+                }
                 break;
             case 'hallMusic1':
                 Global.AudioManager.playCommonSoundClickButton();
@@ -211,8 +213,14 @@ cc.Class({
             case 'exit':
                 Global.DialogManager.addPopDialog("是否退出游戏", function () {
                     cc.game.end();
-                }, function () {});
+                }, function () { });
                 break;
+            case 'dismiss':
+                Global.DialogManager.addPopDialog("是否解散房间", function () {
+                    Global.DialogManager.destroyDialog(this);
+                    Global.MessageCallback.emitMessage('SettingRequestExitGame', { skipConfirm: true });
+                }.bind(this), function () { });
+                break
         }
     }
 
