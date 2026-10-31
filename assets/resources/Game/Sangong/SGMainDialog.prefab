@@ -138,20 +138,20 @@
         "__id__": 1371
       },
       {
-        "__id__": 1404
+        "__id__": 1407
       }
     ],
     "_active": true,
     "_components": [
       {
-        "__id__": 1415
+        "__id__": 1418
       },
       {
-        "__id__": 1416
+        "__id__": 1419
       }
     ],
     "_prefab": {
-      "__id__": 1417
+      "__id__": 1420
     },
     "_opacity": 255,
     "_color": {
@@ -49649,8 +49649,8 @@
     },
     "component": "",
     "_componentId": "a9d57ly30NPbpJn90ZcAc2v",
-    "handler": "onRobBankClick",
-    "customEventData": "1"
+    "handler": "onRobBankOpenClick",
+    "customEventData": ""
   },
   {
     "__type__": "cc.PrefabInfo",
@@ -49675,20 +49675,20 @@
         "__id__": 1372
       },
       {
-        "__id__": 1382
+        "__id__": 1383
       },
       {
-        "__id__": 1392
+        "__id__": 1394
       }
     ],
     "_active": false,
     "_components": [
       {
-        "__id__": 1402
+        "__id__": 1405
       }
     ],
     "_prefab": {
-      "__id__": 1403
+      "__id__": 1406
     },
     "_opacity": 255,
     "_color": {
@@ -49756,7 +49756,7 @@
       }
     ],
     "_prefab": {
-      "__id__": 1381
+      "__id__": 1382
     },
     "_opacity": 255,
     "_color": {
@@ -50066,7 +50066,11 @@
     "_grayMaterial": null,
     "duration": 0.1,
     "zoomScale": 1.2,
-    "clickEvents": [],
+    "clickEvents": [
+      {
+        "__id__": 1381
+      }
+    ],
     "_N$interactable": true,
     "_N$enableAutoGrayEffect": false,
     "_N$transition": 2,
@@ -50137,6 +50141,16 @@
     "_id": ""
   },
   {
+    "__type__": "cc.ClickEvent",
+    "target": {
+      "__id__": 1
+    },
+    "component": "",
+    "_componentId": "a9d57ly30NPbpJn90ZcAc2v",
+    "handler": "onRobBankClick",
+    "customEventData": "1"
+  },
+  {
     "__type__": "cc.PrefabInfo",
     "root": {
       "__id__": 1
@@ -50156,17 +50170,17 @@
     },
     "_children": [
       {
-        "__id__": 1383
+        "__id__": 1384
       }
     ],
     "_active": true,
     "_components": [
       {
-        "__id__": 1390
+        "__id__": 1391
       }
     ],
     "_prefab": {
-      "__id__": 1391
+      "__id__": 1393
     },
     "_opacity": 255,
     "_color": {
@@ -50220,24 +50234,24 @@
     "_name": "Background",
     "_objFlags": 512,
     "_parent": {
-      "__id__": 1382
+      "__id__": 1383
     },
     "_children": [
       {
-        "__id__": 1384
+        "__id__": 1385
       }
     ],
     "_active": true,
     "_components": [
       {
-        "__id__": 1387
+        "__id__": 1388
       },
       {
-        "__id__": 1388
+        "__id__": 1389
       }
     ],
     "_prefab": {
-      "__id__": 1389
+      "__id__": 1390
     },
     "_opacity": 255,
     "_color": {
@@ -50291,17 +50305,17 @@
     "_name": "Label",
     "_objFlags": 512,
     "_parent": {
-      "__id__": 1383
+      "__id__": 1384
     },
     "_children": [],
     "_active": true,
     "_components": [
       {
-        "__id__": 1385
+        "__id__": 1386
       }
     ],
     "_prefab": {
-      "__id__": 1386
+      "__id__": 1387
     },
     "_opacity": 255,
     "_color": {
@@ -50355,7 +50369,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1384
+      "__id__": 1385
     },
     "_enabled": true,
     "_materials": [
@@ -50399,7 +50413,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1383
+      "__id__": 1384
     },
     "_enabled": true,
     "_materials": [
@@ -50431,7 +50445,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1383
+      "__id__": 1384
     },
     "_enabled": true,
     "alignMode": 0,
@@ -50469,14 +50483,18 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1382
+      "__id__": 1383
     },
     "_enabled": true,
     "_normalMaterial": null,
     "_grayMaterial": null,
     "duration": 0.1,
     "zoomScale": 1.2,
-    "clickEvents": [],
+    "clickEvents": [
+      {
+        "__id__": 1392
+      }
+    ],
     "_N$interactable": true,
     "_N$enableAutoGrayEffect": false,
     "_N$transition": 2,
@@ -50542,9 +50560,19 @@
       "__uuid__": "29158224-f8dd-4661-a796-1ffab537140e"
     },
     "_N$target": {
-      "__id__": 1383
+      "__id__": 1384
     },
     "_id": ""
+  },
+  {
+    "__type__": "cc.ClickEvent",
+    "target": {
+      "__id__": 1
+    },
+    "component": "",
+    "_componentId": "a9d57ly30NPbpJn90ZcAc2v",
+    "handler": "onRobBankClick",
+    "customEventData": "2"
   },
   {
     "__type__": "cc.PrefabInfo",
@@ -50566,17 +50594,17 @@
     },
     "_children": [
       {
-        "__id__": 1393
+        "__id__": 1395
       }
     ],
     "_active": true,
     "_components": [
       {
-        "__id__": 1400
+        "__id__": 1402
       }
     ],
     "_prefab": {
-      "__id__": 1401
+      "__id__": 1404
     },
     "_opacity": 255,
     "_color": {
@@ -50630,24 +50658,24 @@
     "_name": "Background",
     "_objFlags": 512,
     "_parent": {
-      "__id__": 1392
+      "__id__": 1394
     },
     "_children": [
       {
-        "__id__": 1394
+        "__id__": 1396
       }
     ],
     "_active": true,
     "_components": [
       {
-        "__id__": 1397
+        "__id__": 1399
       },
       {
-        "__id__": 1398
+        "__id__": 1400
       }
     ],
     "_prefab": {
-      "__id__": 1399
+      "__id__": 1401
     },
     "_opacity": 255,
     "_color": {
@@ -50701,17 +50729,17 @@
     "_name": "Label",
     "_objFlags": 512,
     "_parent": {
-      "__id__": 1393
+      "__id__": 1395
     },
     "_children": [],
     "_active": true,
     "_components": [
       {
-        "__id__": 1395
+        "__id__": 1397
       }
     ],
     "_prefab": {
-      "__id__": 1396
+      "__id__": 1398
     },
     "_opacity": 255,
     "_color": {
@@ -50765,7 +50793,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1394
+      "__id__": 1396
     },
     "_enabled": true,
     "_materials": [
@@ -50809,7 +50837,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1393
+      "__id__": 1395
     },
     "_enabled": true,
     "_materials": [
@@ -50841,7 +50869,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1393
+      "__id__": 1395
     },
     "_enabled": true,
     "alignMode": 0,
@@ -50879,14 +50907,18 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1392
+      "__id__": 1394
     },
     "_enabled": true,
     "_normalMaterial": null,
     "_grayMaterial": null,
     "duration": 0.1,
     "zoomScale": 1.2,
-    "clickEvents": [],
+    "clickEvents": [
+      {
+        "__id__": 1403
+      }
+    ],
     "_N$interactable": true,
     "_N$enableAutoGrayEffect": false,
     "_N$transition": 2,
@@ -50952,9 +50984,19 @@
       "__uuid__": "29158224-f8dd-4661-a796-1ffab537140e"
     },
     "_N$target": {
-      "__id__": 1393
+      "__id__": 1395
     },
     "_id": ""
+  },
+  {
+    "__type__": "cc.ClickEvent",
+    "target": {
+      "__id__": 1
+    },
+    "component": "",
+    "_componentId": "a9d57ly30NPbpJn90ZcAc2v",
+    "handler": "onRobBankClick",
+    "customEventData": "3"
   },
   {
     "__type__": "cc.PrefabInfo",
@@ -51019,17 +51061,17 @@
     },
     "_children": [
       {
-        "__id__": 1405
+        "__id__": 1408
       }
     ],
     "_active": false,
     "_components": [
       {
-        "__id__": 1412
+        "__id__": 1415
       }
     ],
     "_prefab": {
-      "__id__": 1414
+      "__id__": 1417
     },
     "_opacity": 255,
     "_color": {
@@ -51083,24 +51125,24 @@
     "_name": "Background",
     "_objFlags": 512,
     "_parent": {
-      "__id__": 1404
+      "__id__": 1407
     },
     "_children": [
       {
-        "__id__": 1406
+        "__id__": 1409
       }
     ],
     "_active": true,
     "_components": [
       {
-        "__id__": 1409
+        "__id__": 1412
       },
       {
-        "__id__": 1410
+        "__id__": 1413
       }
     ],
     "_prefab": {
-      "__id__": 1411
+      "__id__": 1414
     },
     "_opacity": 255,
     "_color": {
@@ -51154,17 +51196,17 @@
     "_name": "Label",
     "_objFlags": 512,
     "_parent": {
-      "__id__": 1405
+      "__id__": 1408
     },
     "_children": [],
     "_active": true,
     "_components": [
       {
-        "__id__": 1407
+        "__id__": 1410
       }
     ],
     "_prefab": {
-      "__id__": 1408
+      "__id__": 1411
     },
     "_opacity": 255,
     "_color": {
@@ -51218,7 +51260,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1406
+      "__id__": 1409
     },
     "_enabled": true,
     "_materials": [
@@ -51262,7 +51304,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1405
+      "__id__": 1408
     },
     "_enabled": true,
     "_materials": [
@@ -51294,7 +51336,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1405
+      "__id__": 1408
     },
     "_enabled": true,
     "alignMode": 0,
@@ -51332,7 +51374,7 @@
     "_name": "",
     "_objFlags": 0,
     "node": {
-      "__id__": 1404
+      "__id__": 1407
     },
     "_enabled": true,
     "_normalMaterial": null,
@@ -51341,7 +51383,7 @@
     "zoomScale": 1.2,
     "clickEvents": [
       {
-        "__id__": 1413
+        "__id__": 1416
       }
     ],
     "_N$interactable": true,
@@ -51399,7 +51441,7 @@
     "hoverSprite": null,
     "_N$disabledSprite": null,
     "_N$target": {
-      "__id__": 1405
+      "__id__": 1408
     },
     "_id": ""
   },
