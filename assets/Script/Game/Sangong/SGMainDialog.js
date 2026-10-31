@@ -11,6 +11,23 @@ var RoomAPI           = require('../../API/RoomAPI');
 var RoomMessageRouter = 'game.gameHandler.roomMessageNotify';
 var GameMessageRouter = 'game.gameHandler.gameMessageNotify';
 
+/* ====== 座位布局常量 (人多时防重叠) ======
+ * SEAT_SIDE : 每个座位位于桌面哪一侧, S=自己 R=右 T=上 L=左, 下标即相对座位序号 i (0 为自己)
+ * SEAT_ANCHOR: fitIphone 适配宽屏时各座位的吸附方向, 第1位 L/C/R=靠左/居中/靠右, 第2位 B/M/T=靠下/居中/靠上
+ * HEAD_SCALE : 满员桌对其他人头像做缩放, 保证同侧相邻头像留出间隙 (自己头像不缩放)
+ */
+var SEAT_SIDE = {
+	6:  ['S', 'R', 'T', 'T', 'T', 'L'],
+	8:  ['S', 'R', 'R', 'T', 'T', 'T', 'L', 'L'],
+	10: ['S', 'R', 'R', 'R', 'T', 'T', 'T', 'L', 'L', 'L']
+};
+var SEAT_ANCHOR = {
+	8:  ['LB', 'RM', 'RM', 'CT', 'CT', 'CT', 'LM', 'LM'],
+	10: ['LB', 'RM', 'RM', 'RM', 'CT', 'CT', 'CT', 'LM', 'LM', 'LM']
+};
+var HEAD_SCALE = { 8: 1, 10: 0.85 };
+var READY_TAG_SCALE = 0.8; /* 「已准备」统一缩放, 原先各预制体大小/位置各不相同 */
+
 cc.Class({
 	extends: cc.Component,
 	properties: {
@@ -120,6 +137,7 @@ cc.Class({
 				this._fitNameLabels(headNode);
 			}
 		}
+		this._scheduleReadyTagLayout();
 	},
 
 	/**
@@ -487,6 +505,7 @@ cc.Class({
 		}
 		/* 任何人准备后隐藏 copy/invite/backhall */
 		this._updateEntryButtons();
+		this._scheduleReadyTagLayout();
 	},
 
 	/* ================= 抢庄倒计时: 只控制「抢庄」/「不抢」按钮的显示/隐藏 =================
@@ -494,20 +513,32 @@ cc.Class({
 	 * 点击事件在编辑器里配置, 这里不处理点击. */
 	_updateRobBankButtons: function () {
 		try {
-			let yes = cc.find('qiangzhuanButton', this.node);
-			let no  = cc.find('buqiangzhuanButton', this.node);
+			let yes = cc.find('qiangzhuanButton', this.node);        /* 抢庄按钮 */
+			let no  = cc.find('buqiangzhuanButton', this.node);      /* 不抢按钮 */
+			let opt = cc.find('qiangzhuanxuanxiang', this.node);     /* 抢庄选项(1倍/2倍/3倍...) */
 			/* 抢庄阶段 + 我是局内玩家 + 我还没选 才显示; 托管中由服务端代选, 不显示 */
 			let show = SGModel.getGameInited() && SGModel.canRobBank();
 			if (show && SGModel.getTrustByChairID(SGModel.getMyChairID())) { show = false; }
-			if (yes) { yes.active = !!show; }
+			if (!show) { this._robOptionOpen = false; } /* 阶段结束/已选择, 重置 */
+			let open = !!show && !!this._robOptionOpen;
+			/* 点了抢庄: 抢庄按钮消失, 显示选项; 不抢按钮保持显示 */
+			if (yes) { yes.active = !!show && !open; }
 			if (no)  { no.active  = !!show; }
+			if (opt) { opt.active = open; }
 		} catch (e) {
 			console.error('[SGMainDialog._updateRobBankButtons] err', e);
 		}
 	},
 
-	/* 在编辑器里给两个按钮的 Click Events 绑定此方法:
-	 * 抢庄按钮 CustomEventData 填 1, 不抢按钮填 0 (编辑器传进来是字符串, 这里转数字) */
+	/* 「抢庄」按钮 Click Events 绑定此方法(无需 CustomEventData): 只展开选项, 不发消息 */
+	onRobBankOpenClick: function (event, param) {
+		if (!SGModel.getGameInited() || !SGModel.canRobBank()) { return; }
+		Global.AudioManager.playCommonSoundClickButton();
+		this._robOptionOpen = true;
+		this._updateRobBankButtons();
+	},
+
+	/* 「不抢」按钮 CustomEventData 填 0; 各倍数选项按钮 CustomEventData 填对应值(1倍=1, 2倍=2, 3倍=3...) */
 	onRobBankClick: function (event, param) {
 		if (!SGModel.getGameInited() || !SGModel.canRobBank()) { return; }
 		Global.AudioManager.playCommonSoundClickButton();
@@ -595,6 +626,8 @@ cc.Class({
 		}
 		this._enterHallTriggered = true;
 		this._closeReview();
+		// ========== 回大厅前必须先关闭总结算弹窗: enterHall 可能由重连/USER_LEAVE_ROOM_PUSH/hideHeadNode 等非 SGResult 按钮路径触发, 否则结算框会残留在大厅上方 ==========
+		try { Global.DialogManager.destroyDialog('Game/Sangong/SGResult'); } catch(e) {}
 		// 注意: 此处不能用 !SGModel.getGameInited() 做 return 守卫.
 		// - USER_LEAVE_ROOM_PUSH 到来时, SGModel 可能已经调用 onDestroy() 或被其他逻辑改了 gameInited
 		// - onExitClick 用户主动点返回大厅后, 也可能因顺序问题卡在 gameInited=false, 永远停留在 loading 圈
@@ -659,6 +692,8 @@ cc.Class({
             }
 
             try { console.log('[SGMainDialog.enterHall] destroy SGMainDialog'); Global.DialogManager.destroyDialog('Game/Sangong/SGMainDialog'); } catch(e) { console.warn('[SGMainDialog.enterHall] destroy SGMainDialog err:', e && e.message ? e.message : e); }
+            // 二次兜底: 确保创建大厅/公会主界面之前结算弹窗已关闭 (destroyDialog 对不存在的弹窗幂等无害)
+            try { Global.DialogManager.destroyDialog('Game/Sangong/SGResult'); } catch(e) {}
 		if (isUnionCreate) {
 			var unionID = null;
 			try { unionID = roomCreatorInfo && roomCreatorInfo.unionID; } catch(e) {}
@@ -955,10 +990,8 @@ cc.Class({
 
 	setHeadAndCard: function () {
 		let chairCount = SGModel.getGameRule().maxPlayerCount;
-		/* [调试日志] 头像重叠排查用: chairCount 是房间"座位总数"(不是当前在座人数). 10 即 10 人桌, 3 个人入座时, 后入座者看到的其他人会落在相对座位 8/9(左侧), 间距曾为 132 而重叠. 确认问题后可删除此行. */
 		console.log('[SGMainDialog.setHeadAndCard] maxPlayerCount=' + chairCount + ' myChairID=' + SGModel.getMyChairID());
-		// [修复-头像重叠] 头像整体高度(头像+昵称+分数)约200, 同侧相邻座位 y 间距需 >= 215. 8人桌右侧 i=1,2 / 左侧 i=6,7 由原来约180拉大到215.
-		let headPosArray = [cc.v2(-586, -293), cc.v2(606, -70), cc.v2(561, 145), cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262), cc.v2(-568, 145), cc.v2(-605, -70)];
+		let headPosArray = [cc.v2(-586, -293), cc.v2(606, -40), cc.v2(561, 141), cc.v2(199, 261), cc.v2(-37, 303), cc.v2(-261, 262), cc.v2(-568, 141), cc.v2(-605, -37)];
 		let cardPosArray = [cc.v2(41, -279), cc.v2(416, -88), cc.v2(373, 92), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-275, 116), cc.v2(-470, 92), cc.v2(-508, -85)];
 		let choosedArray = [1, 2, 3, 4, 5, 6, 7, 8];
 		if (chairCount == 6) {
@@ -966,37 +999,42 @@ cc.Class({
 			cardPosArray = [cc.v2(41, -279), cc.v2(416, -62), cc.v2(277, 99), cc.v2(-42, 154), cc.v2(-355, 103), cc.v2(-508, -59)];
 			choosedArray = [1, 2, 4, 5, 6, 8];
 		}
-		else if (chairCount == 10) {
-			// [修复-头像重叠] 10人桌左右两侧相邻头像的纵向间距原为 ~132, 小于头像整体可视高度(头像+昵称+分数 约148), 导致上下重叠.
-			// 现将左右两侧相邻座位的 y 间距统一拉大到 160 (>148), 其余座位坐标不变.
-			// 对应关系(下标 i 为座位序号):
-			//   i=0 自己(左下, 实际位置由预制体决定, 此处坐标仅供 fitIphone 计算)  i=1~3 右侧(由下到上)  i=4~6 上方  i=7~9 左侧(由上到下)
-			// 修改项: i=2 (606,29)->(606,61); i=3 (561,161)->(561,221); i=7 (-568,165)->(-568,221); i=8 (-605,32)->(-605,61); i=9 (-605,-100)->(-605,-99)
-			// 若头像预制体尺寸/布局后续有调整, 请保证相邻同侧座位 y 间距 >= 头像整体高度 + 10.
+		else if (chairCount == 8) {
+			/* [布局整理-8人桌] 原坐标是一条弧线, 顶部相邻头像横向间距仅 ~236 (< 头像宽 ~240) 会互相压住.
+			 * 现改为三条整齐的"边": 右列/左列各 2 个 (x 对齐, y 间距 190 > 头像高 ~168), 顶行 3 个 (y 对齐, x 间距 270 > 头像宽 ~240).
+			 * 手牌(cardPosArray)保持原位不动. */
 			headPosArray = [
-				cc.v2(-586, -293),                                      // 0 自己(左下)
-				cc.v2(606, -90), cc.v2(606, 125), cc.v2(561, 340),      // 1~3 右侧, 间距215
-				cc.v2(165, 261), cc.v2(-90, 303), cc.v2(-340, 262),     // 4~6 上方, 横向间距拉到 ~250, 并避开 3 号位牌区的"已准备"提示
-				cc.v2(-568, 340), cc.v2(-605, 125), cc.v2(-605, -90)     // 7~9 左侧, 间距215
+				cc.v2(-586, -293),                                   // 0 自己(左下)
+				cc.v2(630, -90), cc.v2(630, 100),                    // 1~2 右侧(由下到上)
+				cc.v2(270, 425), cc.v2(0, 425), cc.v2(-270, 425),    // 3~5 顶部(由右到左)
+				cc.v2(-630, 100), cc.v2(-630, -90)                   // 6~7 左侧(由上到下)
 			];
-			// 注意: cardPosArray 左右两侧牌的间距仍为 ~132, 若牌的高度 > 132 也会重叠, 需同步调整(目前未改动).
+		}
+		else if (chairCount == 10) {
+			/* [布局整理-10人桌] 头像整体缩放 0.85 (约 143 高 x 95 宽 / 204 x 94), 再按"边"排成整齐的列/行:
+			 *   右列 i=1~3 (x=630, y=-120/40/200, 间距160 > 143)    顶行 i=4~6 (y=425, x=230/0/-230, 间距230 > 204)
+			 *   左列 i=7~9 (x=-630, y=190/35/-120, 间距155 > 143)
+			 * 左列最上方头像顶边 ~262, 刚好在左上角"房号/局数"面板(底边约 267)之下; 最下方头像底边 ~-191, 在自己头像(顶边约 -238)之上.
+			 * 手牌(cardPosArray)保持原位不动. */
+			headPosArray = [
+				cc.v2(-586, -293),                                   // 0 自己(左下, 实际位置由预制体决定)
+				cc.v2(630, -120), cc.v2(630, 40), cc.v2(630, 200),   // 1~3 右侧(由下到上)
+				cc.v2(230, 425), cc.v2(0, 425), cc.v2(-230, 425),    // 4~6 顶部(由右到左)
+				cc.v2(-630, 190), cc.v2(-630, 35), cc.v2(-630, -120) // 7~9 左侧(由上到下)
+			];
 			cardPosArray = [cc.v2(41, -279), cc.v2(416, -147), cc.v2(416, -19), cc.v2(373, 112), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-257, 116), cc.v2(-470, 116), cc.v2(-508, -16), cc.v2(-508, -148)];
 			choosedArray = [1, 9, 2, 3, 4, 5, 6, 7, 8, 10];
 		}
 		headPosArray = this.fitIphone(headPosArray);
 		cardPosArray = this.fitIphone(cardPosArray);
+		let headScale = HEAD_SCALE[chairCount] || 1;
 		for (let i = 0; i < chairCount; ++i) {
 			let headNode = this.node.getChildByName('Head'+choosedArray[i]);
 			let cardsNode = this.node.getChildByName('Cards'+choosedArray[i]);
 			if (i > 0) {
 				headNode.setPosition(headPosArray[i]);
 				cardsNode.setPosition(cardPosArray[i]);
-			}
-			// [修复-头像重叠] 10人桌屏幕空间不足(单侧3个头像 + 左下自己 + 左上房间信息), 他人头像整体缩小到 0.8.
-			// 用 _sgBaseScale 记录预制体原始缩放, 防止 setHeadAndCard 被重复调用时连续缩小. 想调大小只改下面的 0.8.
-			if (chairCount == 10 && i > 0) {
-				if (headNode._sgBaseScale === undefined) { headNode._sgBaseScale = headNode.scaleX; }
-				headNode.setScale(headNode._sgBaseScale * 0.8);
+				if (headScale != 1) { headNode.setScale(headScale); }
 			}
 			this.headNodeArray.push(headNode);
 			headNode.getComponent('SGHead').setIndex(i);
@@ -1012,15 +1050,132 @@ cc.Class({
 				if (cardsNode) { cardsNode.destroy(); }
 			}
 		}
+		this._scheduleReadyTagLayout();
+	},
+
+	/* ================= 「已准备」标签整理 =================
+	 * 问题: 标签在各头像预制体里的偏移各不相同(有的在头像正下方, 有的飘在 200px 开外, 自己的甚至跑到屏幕中间),
+	 *       人一多就压在别人头像上, 分不清是谁的.
+	 * 做法: 统一贴在各自头像"朝向桌心"的一侧: 右列 -> 头像左边; 左列/自己 -> 头像右边; 顶行 -> 头像正下方.
+	 * 标签按节点名(ready/zhunbei/prepare)或 Label 文本含"准备"查找, 找不到会打 warn 日志 (见 _findReadyTag). */
+	_scheduleReadyTagLayout: function () {
+		/* 延迟一帧: 等 SGHead 自己的 gameInit/准备推送处理完, 再覆盖位置 */
+		this.unschedule(this._layoutReadyTags);
+		this.scheduleOnce(this._layoutReadyTags, 0);
+	},
+
+	_layoutReadyTags: function () {
+		try {
+			let chairCount = SGModel.getGameRule().maxPlayerCount;
+			let sides = SEAT_SIDE[chairCount] || SEAT_SIDE[8];
+			for (let i = 0; i < this.headNodeArray.length; ++i) {
+				let head = this.headNodeArray[i];
+				if (!head || !head.isValid) { continue; }
+				let tag = this._findReadyTag(head, this.cardsNodeArray[i]);
+				if (!tag) { continue; }
+				/* 统一大小: 标签是头像子节点时, 抵消头像自身缩放, 使各座位标签看起来一样大 */
+				if (tag.parent === head) {
+					tag.setScale(READY_TAG_SCALE / (head.scaleX || 1));
+				}
+				let rect = this._getHeadRect(head, tag);
+				let k = (tag.parent && tag.parent !== head) ? (tag.parent.scaleX || 1) : 1;
+				let tw = (tag.width || 100) * Math.abs(tag.scaleX) * k;
+				let th = (tag.height || 44) * Math.abs(tag.scaleY) * k;
+				let gap = 6;
+				let cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+				let x = cx, y = cy;
+				switch (sides[i]) {
+					case 'R': x = rect.x - gap - tw / 2; break;            // 右列: 放头像左边
+					case 'T': y = rect.y - gap - th / 2; break;            // 顶行: 放头像正下方
+					case 'L':                                              // 左列
+					case 'S':                                              // 自己
+					default:  x = rect.x + rect.width + gap + tw / 2; break; // 放头像右边
+				}
+				/* 节点 position 是"锚点"的位置, 锚点不在中心时补偿 */
+				x += (tag.anchorX - 0.5) * tw;
+				y += (tag.anchorY - 0.5) * th;
+				let world = head.convertToWorldSpaceAR(cc.v2(x, y));
+				let parent = tag.parent || head;
+				tag.setPosition(parent.convertToNodeSpaceAR(world));
+			}
+		} catch (e) {
+			console.warn('[SGMainDialog._layoutReadyTags] err', e);
+		}
+	},
+
+	_findReadyTag: function (head, cardsNode) {
+		if (head._readyTag && head._readyTag.isValid) { return head._readyTag; }
+		let found = head.getChildByName('ready'); /* SGHead.js 里就是 cc.find('ready', this.node) */
+		if (found) { head._readyTag = found; return found; }
+		let walk = function (n) {
+			if (!n || !n.isValid) { return false; }
+			for (let c of n.children) {
+				let lbl = c.getComponent(cc.Label);
+				if (/ready|zhunbei|prepare/i.test(c.name) || (lbl && /准备/.test(lbl.string || ''))) {
+					found = c; return true;
+				}
+				if (walk(c)) { return true; }
+			}
+			return false;
+		};
+		if (!walk(head)) { walk(cardsNode); }
+		if (found) {
+			head._readyTag = found;
+		}
+		else if (!head._readyTagWarned) {
+			head._readyTagWarned = true; /* 不缓存 null: 标签可能是之后才动态创建的 */
+			console.warn('[SGMainDialog._findReadyTag] 未找到「已准备」节点, head=' + head.name + ', 预制体里缺少名为 ready 的子节点');
+		}
+		return found;
+	},
+
+	/* 头像在自身局部坐标系下的可视矩形: 优先用 msgbg(点击区域, 基本等于整个头像), 其次根节点尺寸, 再次子节点并集, 最后按经验值兜底 */
+	_getHeadRect: function (head, exclude) {
+		let localRect = function (n) {
+			let wr = n.getBoundingBoxToWorld();
+			let p1 = head.convertToNodeSpaceAR(cc.v2(wr.xMin, wr.yMin));
+			let p2 = head.convertToNodeSpaceAR(cc.v2(wr.xMax, wr.yMax));
+			return cc.rect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+		};
+		let bg = head.getChildByName('msgbg');
+		if (bg && bg.width > 30 && bg.height > 30) { return localRect(bg); }
+		if (head.width > 30 && head.height > 30) {
+			return cc.rect(-head.width * head.anchorX, -head.height * head.anchorY, head.width, head.height);
+		}
+		let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+		for (let c of head.children) {
+			if (c === exclude || !c.active || c.width < 20 || c.height < 20) { continue; }
+			let r = localRect(c);
+			minX = Math.min(minX, r.x); minY = Math.min(minY, r.y);
+			maxX = Math.max(maxX, r.x + r.width); maxY = Math.max(maxY, r.y + r.height);
+		}
+		if (minX < maxX && minY < maxY) { return cc.rect(minX, minY, maxX - minX, maxY - minY); }
+		return cc.rect(-56, -84, 112, 168);
 	},
 
 	// 苹果iphonex位置特殊处理
+	// 宽屏(比例>1.8)时, 把设计分辨率(1920x1080)下的坐标按"吸附边"平移到真实可视区域边缘.
+	// 6 人桌沿用原逻辑; 8/10 人桌改为查 SEAT_ANCHOR 表 (见文件顶部), 新增/调整座位只需改表, 不必再手写每个下标.
 	fitIphone: function (array) {
 		let designWidth = 1920;
 		let designHeight = 1080;
 		let visibleWidth = cc.visibleRect.width;
 		let visibleHeight = cc.visibleRect.height;
 		if (cc.visibleRect.width/cc.visibleRect.height > 1.8) {
+			let anchors = SEAT_ANCHOR[array.length];
+			if (anchors) {
+				let dx = (visibleWidth - designWidth) / 2;
+				let dy = (visibleHeight - designHeight) / 2;
+				for (let i = 0; i < array.length; ++i) {
+					let a = anchors[i] || 'CM';
+					let p = array[i];
+					let x = p.x, y = p.y;
+					if (a[0] == 'L') { x = p.x - dx; } else if (a[0] == 'R') { x = p.x + dx; }
+					if (a[1] == 'B') { y = p.y - dy; } else if (a[1] == 'T') { y = p.y + dy; }
+					array[i] = cc.v2(x, y);
+				}
+				return array;
+			}
 			if (array.length == 6) {
 				array[0] = cc.v2(-visibleWidth/2+array[0].x+designWidth/2, -visibleHeight/2+array[0].y+designHeight/2); // 左下 
 				array[1] = cc.v2(visibleWidth/2-designWidth/2+array[1].x, array[1].y); // 右 
@@ -1028,28 +1183,6 @@ cc.Class({
 				array[3] = cc.v2(array[3].x, visibleHeight/2-designHeight/2+array[3].y); // 上 
 				array[4] = cc.v2(-visibleWidth/2+array[4].x+designWidth/2, visibleHeight/2-designHeight/2+array[4].y); // 左上 
 				array[5] = cc.v2(-visibleWidth/2+array[5].x+designWidth/2, array[5].y); // 左 
-			}
-			else if(array.length == 8) {
-				array[0] = cc.v2(-visibleWidth/2+array[0].x+designWidth/2, -visibleHeight/2+array[0].y+designHeight/2); // 左下 
-				array[1] = cc.v2(visibleWidth/2-designWidth/2+array[1].x, -visibleHeight/2+array[1].y+designHeight/2); // 右下
-				array[2] = cc.v2(visibleWidth/2-designWidth/2+array[2].x, visibleHeight/2-designHeight/2+array[2].y); // 右上 
-				array[3] = cc.v2(visibleWidth/2-designWidth/2+array[3].x, visibleHeight/2-designHeight/2+array[3].y); // 右上 
-				array[4] = cc.v2(array[4].x, visibleHeight/2-designHeight/2+array[4].y); // 上 
-				array[5] = cc.v2(-visibleWidth/2+array[5].x+designWidth/2, visibleHeight/2-designHeight/2+array[5].y); // 左上 
-				array[6] = cc.v2(-visibleWidth/2+array[6].x+designWidth/2, visibleHeight/2-designHeight/2+array[6].y); // 左上 
-				array[7] = cc.v2(-visibleWidth/2+array[7].x+designWidth/2, -visibleHeight/2+array[7].y+designHeight/2); // 左下
-			}
-			else if(array.length == 10) {
-				array[0] = cc.v2(-visibleWidth/2+array[0].x+designWidth/2, -visibleHeight/2+array[0].y+designHeight/2); // 左下 
-				array[1] = cc.v2(visibleWidth/2-designWidth/2+array[1].x, -visibleHeight/2+array[1].y+designHeight/2); // 右下
-				array[2] = cc.v2(visibleWidth/2-designWidth/2+array[2].x, visibleHeight/2-designHeight/2+array[2].y); // 右上 
-				array[3] = cc.v2(visibleWidth/2-designWidth/2+array[3].x, visibleHeight/2-designHeight/2+array[3].y); // 右上 
-				array[4] = cc.v2(visibleWidth/2-designWidth/2+array[4].x, visibleHeight/2-designHeight/2+array[4].y); // 右上 
-				array[5] = cc.v2(array[5].x, visibleHeight/2-designHeight/2+array[5].y); // 上 
-				array[6] = cc.v2(-visibleWidth/2+array[6].x+designWidth/2, visibleHeight/2-designHeight/2+array[6].y); // 左上 
-				array[7] = cc.v2(-visibleWidth/2+array[7].x+designWidth/2, visibleHeight/2-designHeight/2+array[7].y); // 左上 
-				array[8] = cc.v2(-visibleWidth/2+array[8].x+designWidth/2, visibleHeight/2-designHeight/2+array[8].y); // 左上 
-				array[9] = cc.v2(-visibleWidth/2+array[9].x+designWidth/2, -visibleHeight/2+array[9].y+designHeight/2); // 左下
 			}
 		}
 		return array;
