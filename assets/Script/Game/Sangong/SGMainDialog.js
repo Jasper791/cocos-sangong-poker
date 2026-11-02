@@ -26,6 +26,7 @@ var SEAT_ANCHOR = {
 	10: ['LB', 'RM', 'RM', 'RM', 'CT', 'CT', 'CT', 'LM', 'LM', 'LM']
 };
 var HEAD_SCALE = { 8: 1, 10: 0.85 };
+var TOP_CARD_Y = 270; /* 8/10 人桌顶行手牌的 y (头像 y=425, 头像下边约 353, 其下是「已准备」标签); 觉得偏高/偏低只改这一个数 */
 var READY_TAG_SCALE = 0.8; /* 「已准备」统一缩放, 原先各预制体大小/位置各不相同 */
 
 cc.Class({
@@ -529,10 +530,9 @@ cc.Class({
 			let open = !!show && !!this._robOptionOpen;
 			/* 点了抢庄: 抢庄按钮消失, 显示选项; 不抢按钮保持显示 */
 			if (yes) { yes.active = !!show && !open; }
-			if (no)  { no.active  = !!show; }
+			if (no)  { no.active  = !!show && !open; }
 			if (opt) { 
 				opt.active = open;
-				no.active = open ? false : true;
 			}
 		} catch (e) {
 			console.error('[SGMainDialog._updateRobBankButtons] err', e);
@@ -1018,6 +1018,13 @@ cc.Class({
 				cc.v2(270, 425), cc.v2(0, 425), cc.v2(-270, 425),    // 3~5 顶部(由右到左)
 				cc.v2(-630, 100), cc.v2(-630, -90)                   // 6~7 左侧(由上到下)
 			];
+			/* [手牌对齐-8人桌] 顶行3家手牌与头像同 x、同一水平线, 位于头像(+已准备标签)正下方; 左右两列保持原位 */
+			cardPosArray = [
+				cc.v2(41, -279),                                                      // 0 自己
+				cc.v2(416, -88), cc.v2(373, 92),                                      // 1~2 右侧
+				cc.v2(270, TOP_CARD_Y), cc.v2(0, TOP_CARD_Y), cc.v2(-270, TOP_CARD_Y), // 3~5 顶部(与头像 x 对齐)
+				cc.v2(-470, 92), cc.v2(-508, -85)                                     // 6~7 左侧
+			];
 		}
 		else if (chairCount == 10) {
 			/* [布局整理-10人桌] 头像整体缩放 0.85 (约 143 高 x 95 宽 / 204 x 94), 再按"边"排成整齐的列/行:
@@ -1031,7 +1038,8 @@ cc.Class({
 				cc.v2(230, 425), cc.v2(0, 425), cc.v2(-230, 425),    // 4~6 顶部(由右到左)
 				cc.v2(-630, 190), cc.v2(-630, 35), cc.v2(-630, -120) // 7~9 左侧(由上到下)
 			];
-			cardPosArray = [cc.v2(41, -279), cc.v2(416, -147), cc.v2(416, -19), cc.v2(373, 112), cc.v2(166, 112), cc.v2(-42, 154), cc.v2(-257, 116), cc.v2(-470, 116), cc.v2(-508, -16), cc.v2(-508, -148)];
+			/* [手牌对齐-10人桌] 顶行 i=4~6 手牌与头像同 x(230/0/-230)、同一水平线 TOP_CARD_Y, 位于头像正下方 */
+			cardPosArray = [cc.v2(41, -279), cc.v2(416, -147), cc.v2(416, -19), cc.v2(373, 112), cc.v2(230, TOP_CARD_Y), cc.v2(0, TOP_CARD_Y), cc.v2(-230, TOP_CARD_Y), cc.v2(-470, 116), cc.v2(-508, -16), cc.v2(-508, -148)];
 			choosedArray = [1, 9, 2, 3, 4, 5, 6, 7, 8, 10];
 		}
 		headPosArray = this.fitIphone(headPosArray);
