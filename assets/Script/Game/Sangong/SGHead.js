@@ -291,7 +291,11 @@ cc.Class({
 		}
 		scale = Number(scale);
 		/* 防御: 三公抢庄倍数仅 0(不抢)~4, 非法值不加载图片(避免拼出 xxx/undefined 的加载报错) */
-		if (Number.isNaN(scale) || scale < 0 || scale > 4) {
+		// 目前抢庄背倍数仅限 0-3
+		// if (Number.isNaN(scale) || scale < 0 || scale > 4) {
+		// 	return;
+		// }
+		if (Number.isNaN(scale) || scale < 0 || scale > 3) {
 			return;
 		}
 		if (SGModel.getGameStatus() == SGProto.gameStatus.ROB_BANK && SGModel.getBankerChairID() == null) {
