@@ -177,6 +177,7 @@ cc.Class({
 
 	/**
 	 * 统一收口「托管按钮」与「托管节点」的显示/隐藏逻辑。
+	 * [修改] 托管按钮一直显示, 仅在以下情况隐藏: 房规未勾选托管 / 游戏未初始化 / 非局内玩家 / 已处于托管(此时显示 Tuoguan 节点用于取消托管)。
 	 */
 	updateTrustButton: function () {
 		try {
@@ -194,8 +195,11 @@ cc.Class({
 				let rule = SGModel.getGameRule();
 				if (!rule || !rule.canTrust) { break; } /* 创建房间未勾选"托管", 不显示托管按钮 */
 				if (!SGModel.getGameInited()) { break; }
-				let gs = SGModel.getGameStatus();
-				if (gs == SGProto.gameStatus.NONE || gs == SGProto.gameStatus.SHOW_CARDS || gs == SGProto.gameStatus.GAME_END) { break; }
+				/* [修改] 托管按钮一直显示: 不再按游戏状态(NONE/SHOW_CARDS/GAME_END)隐藏。
+				 * 原逻辑: 局结束回到 NONE(405 status=0)后所有人的托管按钮都会被隐藏。
+				 * let gs = SGModel.getGameStatus();
+				 * if (gs == SGProto.gameStatus.NONE || gs == SGProto.gameStatus.SHOW_CARDS || gs == SGProto.gameStatus.GAME_END) { break; }
+				 */
 				if (myChair == null || myChair >= SGModel.getChairCount()) { break; }
 				if (trust) { break; }
 				let user = SGModel.getUserByChairID(myChair); /* SGModel 无 getUserStatusByChairID, 从 user 对象取状态 */
@@ -505,6 +509,8 @@ cc.Class({
 		}
 		/* 任何人准备后隐藏 copy/invite/backhall */
 		this._updateEntryButtons();
+		/* [新增] 准备推送后刷新托管按钮, 保证它一直显示(仅未勾选托管/已托管/非局内玩家时隐藏) */
+		this.updateTrustButton();
 		this._scheduleReadyTagLayout();
 	},
 

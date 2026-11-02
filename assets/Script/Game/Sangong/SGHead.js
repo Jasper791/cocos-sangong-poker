@@ -23,6 +23,7 @@ cc.Class({
 			this.msgbg = cc.find('msgbg', this.node);
 			/* 头像图节点: prefab 实际结构为 headedg(兼容旧结构 head) */
 			let headNode = cc.find('head', this.node) || cc.find('headedg', this.node);
+			this.headNode = headNode;
 			this.headSprite = headNode ? headNode.getComponent(cc.Sprite) : null;
 			let n1 = cc.find('name', this.node);
 			this.nameLabel = n1 ? n1.getComponent(cc.Label) : null;
@@ -522,6 +523,20 @@ cc.Class({
 		}, delay);
 	},
 
+	// 结算得分标签的最终位置: 头像正上方 (所有座位统一)
+	_getResultScorePos: function (scoreNode) {
+		let x = 0, y = 60; // 兜底值, 取不到头像时使用
+		if (this.headNode) {
+			let h = this.headNode;
+			let top = h.getBoundingBox().yMax; // 头像顶边 (父节点坐标系)
+			// 标签底边 = y - height*scaleY*anchorY, 让底边落在头像顶边上方 gap 处
+			let below = scoreNode ? scoreNode.height * scoreNode.scaleY * scoreNode.anchorY : 12;
+			y = top + below + 4; // 4px 间距, 想离头像更远就加大
+			x = h.x; // 与头像水平居中对齐
+		}
+		return cc.v2(x, y);
+	},
+
 	showResultScore: function (animal) {
 		this.winScoreNode.active = false;
 		this.loseScoreNode.active = false;
@@ -531,17 +546,23 @@ cc.Class({
 			if (score >= 0) {
 				this.winScoreNode.active = true;
 				this.winScoreNode.getComponent(cc.Label).string = '+' + score;
+				let pos = this._getResultScorePos(this.winScoreNode);
 				if (animal) {
-					this.winScoreNode.x = -50;
-					this.winScoreNode.runAction(cc.moveTo(0.2, cc.v2(0, 22)).easing(cc.easeIn(3.0)));
+					this.winScoreNode.setPosition(pos.x - 50, pos.y);
+					this.winScoreNode.runAction(cc.moveTo(0.2, pos).easing(cc.easeIn(3.0)));
+				} else {
+					this.winScoreNode.setPosition(pos);
 				}
 			}
 			else if(score < 0) {
 				this.loseScoreNode.active = true;
 				this.loseScoreNode.getComponent(cc.Label).string = ''+score; 
+				let pos = this._getResultScorePos(this.loseScoreNode);
 				if (animal) {
-					this.loseScoreNode.x = -50;
-					this.loseScoreNode.runAction(cc.moveTo(0.2, cc.v2(0, 22)).easing(cc.easeIn(3.0)));
+					this.loseScoreNode.setPosition(pos.x - 50, pos.y);
+					this.loseScoreNode.runAction(cc.moveTo(0.2, pos).easing(cc.easeIn(3.0)));
+				} else {
+					this.loseScoreNode.setPosition(pos);
 				}
 			}
 		}
