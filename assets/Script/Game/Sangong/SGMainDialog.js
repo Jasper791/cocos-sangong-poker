@@ -530,7 +530,10 @@ cc.Class({
 			/* 点了抢庄: 抢庄按钮消失, 显示选项; 不抢按钮保持显示 */
 			if (yes) { yes.active = !!show && !open; }
 			if (no)  { no.active  = !!show; }
-			if (opt) { opt.active = open; }
+			if (opt) { 
+				opt.active = open;
+				no.active = open ? false : true;
+			}
 		} catch (e) {
 			console.error('[SGMainDialog._updateRobBankButtons] err', e);
 		}
